@@ -36,7 +36,7 @@ function parseArgs(argv: string[]): Args {
   return {
     size,
     pages: Number(get('--pages') ?? 24),
-    out: get('--out') ?? path.join(tmpdir(), 'book-diaries-print-sample'),
+    out: get('--out') ?? path.join(tmpdir(), 'everpages-print-sample'),
     icc: get('--icc'),
     keep: argv.includes('--keep'),
   };
@@ -55,7 +55,7 @@ function pageSvg(index: number, total: number, w: number, h: number) {
   if (index === total - 1) {
     // Back cover: Thailand turquoise.
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#23AFB3"/>
-      <text x="${px(450)}" y="${px(620)}" font-family="Georgia,serif" font-size="${px(46)}" fill="#141414" text-anchor="middle">Book Diaries</text></svg>`;
+      <text x="${px(450)}" y="${px(620)}" font-family="Georgia,serif" font-size="${px(46)}" fill="#141414" text-anchor="middle">Everpages</text></svg>`;
   }
   if (index % 4 === 1) {
     // A very dark, edge-to-edge "photo" — the worst case for total ink.
@@ -92,7 +92,7 @@ async function main() {
   if (args.icc) overridePrintConfig({ iccProfile: path.resolve(args.icc) });
   const cfg = printConfig();
 
-  const pagesDir = mkdtempSync(path.join(tmpdir(), 'bd-sample-pages-'));
+  const pagesDir = mkdtempSync(path.join(tmpdir(), 'ep-sample-pages-'));
   const started = Date.now();
   try {
     process.stdout.write(`Rendering ${args.pages + 2} sample pages (${args.size})…\n`);
@@ -100,7 +100,7 @@ async function main() {
     process.stdout.write(`  ${width}×${height} px per page\n`);
 
     const build = await buildPrintPdf({
-      orderId: 'BD-SAMPLE01',
+      orderId: 'EP-SAMPLE01',
       itemIndex: 0,
       title: 'Sample Diary',
       options: { size: args.size, binding: 'hardcover', paper: 'gloss', giftBox: false },

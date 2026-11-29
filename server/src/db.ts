@@ -6,7 +6,7 @@ import { DATA_DIR } from './paths.ts';
 
 export { DATA_DIR, ORDERS_DIR } from './paths.ts';
 
-export const db = new DatabaseSync(path.join(DATA_DIR, 'book-diaries.db'));
+export const db = new DatabaseSync(path.join(DATA_DIR, 'everpages.db'));
 
 db.exec(`
   PRAGMA journal_mode = WAL;

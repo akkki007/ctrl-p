@@ -9,7 +9,7 @@ import { buildProject, cloneElement, innerPageCount, newInnerPage, slotStats, ui
 import { deletePhotos, getPhotoMetas, importPhoto, PhotoImportError, type PhotoMeta } from '../lib/photos';
 import { forgetPhotos } from '../lib/imageCache';
 
-const projectStore = createStore('book-diaries-projects', 'projects');
+const projectStore = createStore('everpages-projects', 'projects');
 
 export interface ProjectMeta {
   id: string;
@@ -332,7 +332,7 @@ export const useProjects = create<ProjectState>()(
         },
       };
     },
-    { name: 'bd-projects', version: 1, partialize: s => ({ metas: s.metas }) },
+    { name: 'ep-projects', version: 1, partialize: s => ({ metas: s.metas }) },
   ),
 );
 

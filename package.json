@@ -1,7 +1,7 @@
 {
-  "name": "book-diaries",
+  "name": "everpages",
   "private": true,
-  "description": "Book Diaries — custom travel photo diaries: template shop, photo-book editor, cart & ordering.",
+  "description": "Everpages — custom travel photo diaries: template shop, photo-book editor, cart & ordering.",
   "workspaces": [
     "web",
     "server"

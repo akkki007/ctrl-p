@@ -12,7 +12,7 @@ import { toast } from '../store/toast';
 import { CartTotals, itemCover, optionSummary } from './Cart';
 import './commerce.css';
 
-const SAVED_KEY = 'bd-customer';
+const SAVED_KEY = 'ep-customer';
 const EMPTY: CustomerDetails = { name: '', email: '', phone: '', address1: '', address2: '', city: '', state: '', postalCode: '', country: 'India' };
 
 function loadSaved(): CustomerDetails {

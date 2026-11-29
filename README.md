@@ -1,4 +1,4 @@
-# Book Diaries
+# Everpages
 
 Custom printed travel diaries: customers pick a hand-illustrated destination cover, upload photos, design every page (collages, frames, text, stickers), flip through a live preview and order a printed book.
 
@@ -81,7 +81,7 @@ covers/        Source generator for the 10 illustrated covers (node covers/build
 ## Data & print files
 
 - **Drafts and photos** live in the customer’s browser (IndexedDB): original (up to 4200 px), editing preview (1800 px) and thumbnail per photo. Nothing is uploaded until checkout.
-- **Orders** are stored in `server/data/book-diaries.db` (SQLite). Each diary’s files go to `server/data/orders/<orderId>/item-N/`:
+- **Orders** are stored in `server/data/everpages.db` (SQLite). Each diary’s files go to `server/data/orders/<orderId>/item-N/`:
   - `pages/000.jpg` … one JPEG per page, cover first and back cover last, rendered at ~300 dpi for the chosen size (Large: 2481 × 3308 px)
   - `project.json` — the editable design, for reprints or fixes
 - Order creation is two-step so large uploads can show progress and be retried: `POST /api/orders` validates and prices the order, then each diary uploads to `POST /api/orders/:id/items/:index/files`. The server checks the page count.
@@ -108,8 +108,8 @@ PRINT_ICC_PROFILE_NAME="ISO Coated v2 (ECI)"
 Every job runs eight automated prepress checks (page count and order, page boxes to ±0.1 mm, no RGB images, ≥300 ppi at final size, total ink coverage, embedded OutputIntent, PDF/X declaration) and is only marked `ready` if the blocking ones pass. Failures retry three times with backoff and keep the reason in `print_files.error`.
 
 ```bash
-npm run print:pdf    -w server -- BD-XXXXXXXX      # rebuild an order's PDFs, with the report
-npm run print:pdf    -w server -- BD-XXXXXXXX 1 --dry-run
+npm run print:pdf    -w server -- EP-XXXXXXXX      # rebuild an order's PDFs, with the report
+npm run print:pdf    -w server -- EP-XXXXXXXX 1 --dry-run
 npm run print:sample -w server -- --size large --pages 24 --keep
 ```
 
@@ -193,7 +193,7 @@ Tracking links come from `COURIER_TRACKING_URLS`, a JSON object of carrier to UR
 
 ```bash
 COURIER_TRACKING_URLS='{"Bluedart":"https://bluedart.example/track?awb={awb}"}'
-BUSINESS_NAME="Book Diaries"
+BUSINESS_NAME="Everpages"
 SUPPORT_EMAIL=support@example.com
 ```
 

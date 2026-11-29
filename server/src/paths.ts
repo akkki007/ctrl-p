@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 /** Overridable so tests and deployments can point at a scratch or mounted disk. */
-export const DATA_DIR = process.env.BOOK_DIARIES_DATA_DIR
-  ? path.resolve(process.env.BOOK_DIARIES_DATA_DIR)
+export const DATA_DIR = process.env.EVERPAGES_DATA_DIR
+  ? path.resolve(process.env.EVERPAGES_DATA_DIR)
   : fileURLToPath(new URL('../data', import.meta.url));
 export const ORDERS_DIR = path.join(DATA_DIR, 'orders');
 mkdirSync(ORDERS_DIR, { recursive: true });

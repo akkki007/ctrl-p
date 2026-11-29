@@ -34,7 +34,7 @@ function useNoIndex() {
     meta.content = 'noindex, nofollow';
     document.head.appendChild(meta);
     const previousTitle = document.title;
-    document.title = 'Book Diaries admin';
+    document.title = 'Everpages admin';
     return () => {
       meta.remove();
       document.title = previousTitle;
@@ -86,7 +86,7 @@ export default function AdminApp() {
       <div className="admin">
         <header className="admin__bar">
           <div className="admin__brand">
-            Book&nbsp;Diaries <span>admin</span>
+            Everpages <span>admin</span>
           </div>
           <nav className="admin__nav">
             <NavLink to="/admin" end>

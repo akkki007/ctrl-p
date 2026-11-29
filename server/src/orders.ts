@@ -13,8 +13,8 @@ import { enqueueOrder } from './print/queue.ts';
 import { parseOrderPayload, parsePreflight, ValidationError } from './validate.ts';
 
 const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const newOrderId = () => 'BD-' + Array.from({ length: 8 }, () => ID_ALPHABET[randomInt(ID_ALPHABET.length)]).join('');
-const ORDER_ID = /^BD-[A-Z2-9]{8}$/;
+const newOrderId = () => 'EP-' + Array.from({ length: 8 }, () => ID_ALPHABET[randomInt(ID_ALPHABET.length)]).join('');
+const ORDER_ID = /^EP-[A-Z2-9]{8}$/;
 
 const upload = multer({
   storage: multer.diskStorage({
