@@ -113,7 +113,7 @@ export function buildProject(tpl: Template): DiaryProject {
     id: uid(), kind: 'back', background: { color: tpl.coverColor, pattern: 'plain', patternColor: tpl.palette.ink, image: null },
     elements: [
       makeSticker('sparkle', { x: 415, y: 930, width: 70, height: 70, tint: tpl.slug === 'spain' || tpl.slug === 'mexico' ? '#FFFFFF' : tpl.palette.ink }),
-      makeText({ x: 150, y: 1020, width: 600, text: 'made with book diaries', fontFamily: 'Courier Prime', fontStyle: 'bold', fontSize: 22, letterSpacing: 3, fill: tpl.slug === 'spain' || tpl.slug === 'mexico' ? '#FFFFFF' : tpl.palette.ink }),
+      makeText({ x: 150, y: 1020, width: 600, text: 'made with everpages', fontFamily: 'Courier Prime', fontStyle: 'bold', fontSize: 22, letterSpacing: 3, fill: tpl.slug === 'spain' || tpl.slug === 'mexico' ? '#FFFFFF' : tpl.palette.ink }),
     ],
   };
 

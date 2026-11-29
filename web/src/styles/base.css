@@ -20,8 +20,12 @@
   --coral: #ff5a52;
   --mint: #a9e6c3;
   --orange: #ffb23f;
+  --coral-text: #c8372f; /* coral that stays readable at small sizes */
+  --error: #c2261e;
+  --success: #177a4b;
 
   --font-ui: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Geist', var(--font-ui); /* set to var(--font-ui) to go back to Space Grotesk */
   --font-hand: 'Caveat Brush', 'Comic Sans MS', cursive;
   --font-mono: 'Courier Prime', ui-monospace, 'Courier New', monospace;
 
@@ -31,6 +35,12 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --wrap: 1240px;
   --gutter: clamp(16px, 4vw, 48px);
+
+  /* Shared page rhythm: every page starts, ends and titles itself the same way */
+  --page-top: clamp(32px, 4vw, 56px);
+  --page-bottom: 72px;
+  --title: clamp(2.2rem, 4.5vw, 3.4rem);
+  --title-weight: 600;
 
   /* Whole-site scale. 0.8 renders the UI like browser zoom at 80% (desktop/tablet only;
      phones stay at 100% for readable text and touch targets). */
@@ -65,7 +75,7 @@ img, svg { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: inherit; }
-h1, h2, h3, h4 { margin: 0; line-height: 1.08; letter-spacing: -0.02em; font-weight: 700; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--font-heading); line-height: 1.08; letter-spacing: -0.02em; font-weight: 700; }
 p { margin: 0; }
 ::selection { background: var(--yellow); }
 

@@ -28,15 +28,21 @@
   .hero { grid-template-columns: 1fr; }
   .hero__art { max-width: 560px; margin-inline: auto; width: 100%; }
   .hero__sticky { position: absolute; right: 0; top: -20px; margin: 0; width: 96px; }
+  .hero__title { padding-right: 120px; }
   .hero__bulb { left: -18px; width: 64px; }
   .hero__burst { right: -14px; width: 84px; }
   .hero__plane { left: -10px; width: 120px; }
 }
 
+@media (max-width: 480px) {
+  .hero__sticky { width: 72px; }
+  .hero__title { padding-right: 0; }
+}
+
 /* ——— How it works ——— */
 .how { padding-block: clamp(70px, 9vw, 130px) 40px; }
 .how__head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 44px; }
-.how__title { font-size: clamp(2.2rem, 4.5vw, 3.6rem); font-weight: 500; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 16px; }
+.how__title { font-size: var(--title); font-weight: var(--title-weight); display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 16px; }
 .how__tag { display: grid; justify-items: center; gap: 4px; margin-right: 6%; }
 .how__grid { display: grid; grid-template-columns: 0.72fr 2fr; border-top: var(--bw) solid var(--ink); border-bottom: var(--bw) solid var(--ink); }
 .how__stats { border-right: var(--bw) solid var(--ink); }
@@ -67,7 +73,7 @@
 }
 
 /* ——— Banner ——— */
-.banner { position: relative; margin-block: clamp(50px, 7vw, 90px); min-height: clamp(260px, 32vw, 440px); display: grid; place-items: center; background: var(--white); border: 1.5px solid var(--ink); overflow: hidden; }
+.banner { position: relative; margin-block: clamp(50px, 7vw, 90px); min-height: clamp(260px, 32vw, 440px); display: grid; place-items: center; background: var(--white); border: var(--bw) solid var(--ink); overflow: hidden; }
 .banner__text { position: relative; z-index: 2; font-size: clamp(2.2rem, 5.6vw, 5rem); font-weight: 700; letter-spacing: -0.02em; text-align: center; padding-inline: 20px; }
 .banner__text span { color: var(--coral); }
 .banner__pink { position: absolute; left: 3%; top: 12%; width: 10%; height: 22%; background: var(--pink); }
@@ -112,7 +118,7 @@
 
 /* ——— Editor showcase ——— */
 .showcase { padding-block: 30px 90px; }
-.showcase__box { position: relative; display: grid; grid-template-columns: 0.85fr 1.15fr; gap: clamp(30px, 4vw, 60px); align-items: center; padding: clamp(28px, 4vw, 60px); border: 1.5px solid var(--ink); border-radius: 22px; background: var(--white); }
+.showcase__box { position: relative; display: grid; grid-template-columns: 0.85fr 1.15fr; gap: clamp(30px, 4vw, 60px); align-items: center; padding: clamp(28px, 4vw, 60px); border: var(--bw) solid var(--ink); border-radius: 22px; background: var(--white); }
 .showcase__copy h2 { font-size: clamp(2.3rem, 4.4vw, 3.8rem); font-weight: 600; margin: 22px 0 26px; }
 .showcase__list { list-style: none; padding: 0; margin: 0 0 34px; display: grid; gap: 14px; }
 .showcase__list li { display: flex; gap: 12px; align-items: flex-start; }
@@ -150,7 +156,6 @@
 /* ——— Timeline ——— */
 .timeline { padding-block: 40px 20px; }
 .timeline__head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; margin-bottom: 36px; }
-.timeline__head .doodle-heading { font-size: clamp(1.9rem, 3.8vw, 3rem); }
 .timeline__paper { border-block: 1px solid var(--rule); }
 .timeline__row { display: grid; grid-template-columns: 1fr 90px 1.1fr; gap: 20px; padding-block: 44px; }
 .timeline__left h3 { font-size: clamp(1.5rem, 2.6vw, 2.3rem); font-weight: 600; }
@@ -187,7 +192,7 @@
 
 /* ——— CTA ——— */
 .cta { position: relative; margin-block: 80px 40px; padding: clamp(40px, 6vw, 80px) 24px; text-align: center; background: var(--white); border: var(--bw-thick) solid var(--ink); box-shadow: 22px 22px 0 var(--shadow); display: grid; justify-items: center; gap: 22px; }
-.cta h2 { font-size: clamp(2rem, 4.2vw, 3.4rem); font-weight: 500; }
+.cta h2 { font-size: var(--title); font-weight: var(--title-weight); }
 .cta p { font-size: 1.2rem; max-width: 30em; }
 .cta .btn { margin-top: 14px; }
 .cta__burst { position: absolute; right: -50px; top: -60px; width: 150px; }

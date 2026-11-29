@@ -1,8 +1,9 @@
-.preview { padding-block: 30px 50px; }
+.preview { padding-block: var(--page-top) var(--page-bottom); }
 .preview__head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
-.preview__eyebrow { color: var(--coral); }
-.preview__head h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 600; margin-top: 6px; }
+.preview__eyebrow { color: var(--coral-text); }
+.preview__head h1 { font-size: var(--title); font-weight: var(--title-weight); overflow-wrap: anywhere; margin-top: 6px; }
 .preview__actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.preview__warn svg { flex: none; }
 .preview__warn { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-weight: 600; }
 
 .desk { position: relative; margin: 26px 0 0; padding: clamp(24px, 5vw, 60px) 0; display: grid; place-items: center; overflow: hidden; background-color: #efe9d4; border-block: var(--bw) solid var(--ink); }

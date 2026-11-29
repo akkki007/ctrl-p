@@ -136,8 +136,8 @@ export async function buildPrintPdf(input: BuildInput): Promise<BuildResult> {
     info: {
       title: input.title,
       subject: input.orderId,
-      creator: 'Book Diaries',
-      producer: 'Book Diaries print pipeline',
+      creator: 'Everpages',
+      producer: 'Everpages print pipeline',
     },
     cropMarks: cfg.cropMarks ? { lengthPt: mmToPt(CROP_MARK_LENGTH_MM), offsetPt: mmToPt(CROP_MARK_OFFSET_MM) } : null,
   });

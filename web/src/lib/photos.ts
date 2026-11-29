@@ -1,5 +1,7 @@
 import { createStore, delMany, get, getMany, setMany } from 'idb-keyval';
 import { nanoid } from 'nanoid';
+import { readTakenAt } from './exif';
+import { decodeHeic, HeicLoadError, isHeic } from './heic';
 
 export type PhotoVariant = 'thumb' | 'preview' | 'original';
 
@@ -9,13 +11,22 @@ export interface PhotoMeta {
   width: number;
   height: number;
   createdAt: number;
+  /** When the camera took it (EXIF), if known. Only used for sorting. */
+  takenAt?: number;
 }
 
-const store = createStore('book-diaries-photos', 'photos');
+const store = createStore('everpages-photos', 'photos');
 
 const LIMITS: Record<PhotoVariant, number> = { thumb: 420, preview: 1800, original: 4200 };
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp'];
 export const MAX_FILE_MB = 40;
+
+/**
+ * File types for photo pickers. Safari's engine (every iPhone browser) already turns HEIC into JPG here,
+ * and listing HEIC can make it turn JPGs into HEIC. Other browsers hide HEIC files unless it's listed.
+ */
+const isSafariEngine = /AppleWebKit\//.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent);
+export const PHOTO_ACCEPT = [...ACCEPTED, ...(isSafariEngine ? [] : ['image/heic', 'image/heif', '.heic', '.heif'])].join(',');
 
 export class PhotoImportError extends Error {}
 
@@ -34,22 +45,43 @@ async function encode(bitmap: ImageBitmap, maxEdge: number, quality: number): Pr
   return blob;
 }
 
-/** Decodes a user file (respecting EXIF orientation) and stores three sizes. */
-export async function importPhoto(file: File): Promise<PhotoMeta> {
-  if (!ACCEPTED.includes(file.type)) {
-    const heic = /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
-    throw new PhotoImportError(heic ? `${file.name}: HEIC isn’t supported yet — export it as JPG first` : `${file.name}: only JPG, PNG and WebP images are supported`);
-  }
-  if (file.size > MAX_FILE_MB * 1024 * 1024) throw new PhotoImportError(`${file.name} is larger than ${MAX_FILE_MB} MB`);
-
-  let bitmap: ImageBitmap;
+/** Uses the browser's own decoder if it can open the photo, or the HEIC converter if it can't. */
+async function decode(file: File, heic: boolean): Promise<ImageBitmap> {
   try {
-    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    return await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
-    throw new PhotoImportError(`${file.name} couldn’t be read — is it a valid image?`);
+    if (!heic) throw new PhotoImportError(`${file.name} couldn’t be read — is it a valid image?`);
   }
   try {
-    const meta: PhotoMeta = { id: nanoid(12), name: file.name, width: bitmap.width, height: bitmap.height, createdAt: Date.now() };
+    return await decodeHeic(file);
+  } catch (e) {
+    throw new PhotoImportError(e instanceof HeicLoadError
+      ? `${file.name}: couldn’t load the HEIC converter — check your connection, refresh the page and try again`
+      : `${file.name} couldn’t be converted — try saving it as a JPG first`);
+  }
+}
+
+// HEIC photos need a lot of memory to convert, so they're imported one at a time.
+let heicQueue: Promise<unknown> = Promise.resolve();
+
+/** Decodes a user file (respecting its orientation) and stores three sizes. */
+export async function importPhoto(file: File): Promise<PhotoMeta> {
+  if (file.size > MAX_FILE_MB * 1024 * 1024) throw new PhotoImportError(`${file.name} is larger than ${MAX_FILE_MB} MB`);
+  const heic = await isHeic(file);
+  // Some files named .heic are really JPGs, so let the browser try those too.
+  const namedHeic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+  if (!heic && !namedHeic && !ACCEPTED.includes(file.type)) throw new PhotoImportError(`${file.name}: only JPG, PNG, WebP and HEIC images are supported`);
+  if (!heic) return processPhoto(file, false);
+
+  const result = heicQueue.then(() => processPhoto(file, true));
+  heicQueue = result.catch(() => {});
+  return result;
+}
+
+async function processPhoto(file: File, heic: boolean): Promise<PhotoMeta> {
+  const bitmap = await decode(file, heic);
+  try {
+    const meta: PhotoMeta = { id: nanoid(12), name: file.name, width: bitmap.width, height: bitmap.height, createdAt: Date.now(), takenAt: await readTakenAt(file, heic) };
     const [thumb, preview, original] = await Promise.all([
       encode(bitmap, LIMITS.thumb, 0.8),
       encode(bitmap, LIMITS.preview, 0.88),

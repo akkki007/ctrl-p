@@ -1,0 +1,22 @@
+.af { width: min(560px, calc(100% - 32px)); max-height: calc(var(--screen-h) - 32px); margin: auto; padding: 24px; overflow-y: auto; color: var(--ink); }
+.af::backdrop { background: rgb(20 20 20 / 0.45); }
+.af__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.af__head h2 { font-size: 1.7rem; font-weight: var(--title-weight); }
+
+.af__group { display: grid; gap: 10px; margin: 20px 0 0; padding: 0; border: 0; min-width: 0; }
+.af__group legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
+.af-choice { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 10px; cursor: pointer; }
+.af-choice.is-on { background: var(--yellow-soft); }
+.af-choice input { flex: none; margin: 5px 0 0; accent-color: var(--ink); }
+.af-choice > span { display: grid; }
+.af-choice > span > span { font-size: 0.88rem; color: var(--ink-soft); }
+
+.af__summary { display: grid; gap: 6px; margin-top: 20px; padding-top: 16px; border-top: 2px dashed var(--rule); }
+.af__warn { display: flex; gap: 8px; color: var(--error); font-weight: 600; }
+.af__warn svg { flex: none; margin-top: 4px; }
+.af__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+
+@media (max-width: 480px) {
+  .af { padding: 18px; }
+  .af__actions .btn { width: 100%; }
+}

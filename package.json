@@ -1,13 +1,13 @@
 {
-  "name": "book-diaries",
+  "name": "everpages",
   "private": true,
-  "description": "Book Diaries — custom travel photo diaries: template shop, photo-book editor, cart & ordering.",
+  "description": "Everpages — custom travel photo diaries: template shop, photo-book editor, cart & ordering.",
   "workspaces": [
     "web",
     "server"
   ],
   "scripts": {
-    "dev": "concurrently -n api,web -c magenta,cyan \"npm run dev -w server\" \"npm run dev -w web\"",
+    "dev": "concurrently -n api,web -c magenta,cyan \"cd server && npm run dev\" \"cd web && npm run dev\"",
     "build": "npm run build -w web && npm run typecheck -w server",
     "start": "npm run start -w server"
   },

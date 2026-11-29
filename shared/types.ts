@@ -108,6 +108,7 @@ export interface CustomerDetails {
   country: string;
 }
 
+/** 'online' is kept so older orders still load; see ACCEPTED_PAYMENT_METHODS for what new orders may use. */
 export type PaymentMethod = 'online' | 'cod';
 
 export interface OrderItemPayload {

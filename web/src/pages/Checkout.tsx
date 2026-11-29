@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { SHIPPING } from '@shared/pricing';
-import type { CustomerDetails, PaymentMethod } from '@shared/types';
+import type { CustomerDetails } from '@shared/types';
 import { BookMockup } from '../components/BookMockup';
 import { IconArrowLeft, IconCheck, PaperPlane } from '../components/Doodles';
 import { innerPageCount } from '../editor/factory';
@@ -12,7 +12,7 @@ import { toast } from '../store/toast';
 import { CartTotals, itemCover, optionSummary } from './Cart';
 import './commerce.css';
 
-const SAVED_KEY = 'bd-customer';
+const SAVED_KEY = 'ep-customer';
 const EMPTY: CustomerDetails = { name: '', email: '', phone: '', address1: '', address2: '', city: '', state: '', postalCode: '', country: 'India' };
 
 function loadSaved(): CustomerDetails {
@@ -39,7 +39,6 @@ export default function Checkout() {
   const loadProjectData = useProjects(s => s.loadProjectData);
   const navigate = useNavigate();
   const [customer, setCustomer] = useState<CustomerDetails>(loadSaved);
-  const [payment, setPayment] = useState<PaymentMethod>('online');
   const [errors, setErrors] = useState<Partial<Record<keyof CustomerDetails, string>>>({});
   const [progress, setProgress] = useState<Progress | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -92,7 +91,7 @@ export default function Checkout() {
       localStorage.setItem(SAVED_KEY, JSON.stringify(customer));
       setProgress({ label: 'Creating your order', detail: '', fraction: 0.02 });
       const { order, uploads } = await api.createOrder({
-        customer, shipping, promoCode: promoCode || undefined, paymentMethod: payment,
+        customer, shipping, promoCode: promoCode || undefined, paymentMethod: 'cod',
         items: items.map(i => ({ projectId: i.projectId, title: i.title, templateSlug: i.templateSlug, pages: i.pages, qty: i.qty, options: i.options })),
       });
 
@@ -108,10 +107,6 @@ export default function Checkout() {
         );
       }
 
-      if (payment === 'online') {
-        setProgress({ label: 'Confirming payment', detail: '', fraction: 1 });
-        await api.pay(order.id);
-      }
       clear();
       navigate(`/order/${order.id}`, { replace: true });
     } catch (err) {
@@ -155,19 +150,10 @@ export default function Checkout() {
 
           <fieldset className="checkout__block sketch sketch--flat">
             <legend>Payment</legend>
-            <div className="pay-choice">
-              <label className={payment === 'online' ? 'is-on' : ''}>
-                <input type="radio" name="payment" checked={payment === 'online'} onChange={() => setPayment('online')} />
-                <span className="pay-choice__check"><IconCheck width={14} /></span>
-                <span><strong>Pay online</strong><span>UPI, cards & net banking</span></span>
-              </label>
-              <label className={payment === 'cod' ? 'is-on' : ''}>
-                <input type="radio" name="payment" checked={payment === 'cod'} onChange={() => setPayment('cod')} />
-                <span className="pay-choice__check"><IconCheck width={14} /></span>
-                <span><strong>Cash on delivery</strong><span>Pay when your diary arrives</span></span>
-              </label>
+            <div className="pay-method">
+              <span className="pay-method__check"><IconCheck width={14} /></span>
+              <span><strong>Cash on delivery</strong><span>Nothing to pay now. Pay when your order arrives.</span></span>
             </div>
-            {payment === 'online' && <p className="checkout__demo mono">demo mode — no payment gateway connected yet</p>}
           </fieldset>
         </div>
 
@@ -184,8 +170,8 @@ export default function Checkout() {
           <CartTotals />
           <p className="summary__note">{SHIPPING[shipping].label} delivery · {SHIPPING[shipping].days}</p>
           {failure && <p className="checkout__failure" role="alert">{failure}</p>}
-          <button type="submit" className="btn btn--lg btn--block" disabled={Boolean(progress)}>{payment === 'cod' ? 'Place order' : 'Pay & place order'}</button>
-          <p className="checkout__fine">By placing your order you confirm your pages are ready to print.</p>
+          <button type="submit" className="btn btn--lg btn--block" disabled={Boolean(progress)}>Place order</button>
+          <p className="checkout__fine">You’ll pay in cash when your order arrives. By placing your order you confirm your pages are ready to print.</p>
         </aside>
       </form>
 

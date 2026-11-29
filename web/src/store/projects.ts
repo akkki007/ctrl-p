@@ -9,7 +9,7 @@ import { buildProject, cloneElement, innerPageCount, newInnerPage, slotStats, ui
 import { deletePhotos, getPhotoMetas, importPhoto, PhotoImportError, type PhotoMeta } from '../lib/photos';
 import { forgetPhotos } from '../lib/imageCache';
 
-const projectStore = createStore('book-diaries-projects', 'projects');
+const projectStore = createStore('everpages-projects', 'projects');
 
 export interface ProjectMeta {
   id: string;
@@ -204,15 +204,17 @@ export const useProjects = create<ProjectState>()(
         select: selectedId => set({ selectedId }),
 
         async addPhotos(files, onProgress) {
-          const added: PhotoMeta[] = [];
+          // Indexed by upload position: phones often give several photos the same file name.
+          const imported: (PhotoMeta | undefined)[] = [];
           const errors: string[] = [];
           let done = 0;
-          const queue = [...files];
+          const queue = files.map((file, index) => ({ file, index }));
           const worker = async () => {
-            for (let file = queue.shift(); file; file = queue.shift()) {
+            for (let next = queue.shift(); next; next = queue.shift()) {
+              const { file, index } = next;
               try {
                 const meta = await importPhoto(file);
-                added.push(meta);
+                imported[index] = meta;
                 set(s => ({ photos: { ...s.photos, [meta.id]: meta } }));
               } catch (e) {
                 errors.push(e instanceof PhotoImportError ? e.message : `${file.name}: could not be imported`);
@@ -221,7 +223,7 @@ export const useProjects = create<ProjectState>()(
             }
           };
           await Promise.all([worker(), worker(), worker()]);
-          added.sort((a, b) => files.findIndex(f => f.name === a.name) - files.findIndex(f => f.name === b.name));
+          const added = imported.filter((m): m is PhotoMeta => Boolean(m));
           if (added.length) getState().edit(d => { d.photoIds.push(...added.map(a => a.id)); }, { history: false });
           return { added, errors };
         },
@@ -330,7 +332,7 @@ export const useProjects = create<ProjectState>()(
         },
       };
     },
-    { name: 'bd-projects', version: 1, partialize: s => ({ metas: s.metas }) },
+    { name: 'ep-projects', version: 1, partialize: s => ({ metas: s.metas }) },
   ),
 );
 

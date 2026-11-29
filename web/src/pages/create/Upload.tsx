@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { getTemplate } from '@shared/catalog';
 import { PAGE_RULES } from '@shared/pricing';
 import { CurlyArrow, IconArrowRight, IconClose, IconSparkles, IconUpload, IconWand, SunFace } from '../../components/Doodles';
-import { rebuildAllPages } from '../../editor/autofill';
+import { AutofillDialog } from '../../editor/AutofillDialog';
 import { usePhotoThumbUrl } from '../../lib/imageCache';
-import { MAX_FILE_MB } from '../../lib/photos';
+import { MAX_FILE_MB, PHOTO_ACCEPT } from '../../lib/photos';
 import { useProjects } from '../../store/projects';
 import { toast } from '../../store/toast';
 
@@ -22,32 +21,23 @@ function Thumb({ id }: { id: string }) {
 
 export default function Upload() {
   const project = useProjects(s => s.project)!;
-  const photos = useProjects(s => s.photos);
-  const { addPhotos, edit } = useProjects.getState();
+  const { addPhotos } = useProjects.getState();
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const autoInputRef = useRef<HTMLInputElement>(null);
+  const [autofilling, setAutofilling] = useState(false);
   const [hover, setHover] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const tpl = getTemplate(project.templateSlug) ?? getTemplate('blank')!;
   const count = project.photoIds.length;
 
-  const onFiles = async (files: File[]) => {
+  const onFiles = async (files: File[], thenAutofill = false) => {
     if (!files.length) return;
     setProgress({ done: 0, total: files.length });
     const { added, errors } = await addPhotos(files, (done, total) => setProgress({ done, total }));
     setProgress(null);
     if (added.length) toast(`${added.length} photo${added.length > 1 ? 's' : ''} added`);
     errors.slice(0, 4).forEach(e => toast(e, 'error'));
-  };
-
-  const autoFill = () => {
-    const current = useProjects.getState().project!;
-    const alreadyPlaced = current.pages.some(p => p.elements.some(el => el.type === 'photo' && el.photoId));
-    if (alreadyPlaced && !confirm('Some pages already have photos. Rebuild every page around all your photos? (You can undo in the editor.)')) return;
-    const { pages, placed, added } = rebuildAllPages(current, photos, tpl);
-    edit(d => { d.pages = pages as typeof d.pages; });
-    toast(`Arranged ${placed} photos across your diary${added ? ` and added ${added} pages` : ''} ✦`);
-    navigate('../design', { relative: 'path' });
+    if (thenAutofill && added.length) setAutofilling(true);
   };
 
   const suggested = Math.round(PAGE_RULES.included * 2.2);
@@ -69,7 +59,7 @@ export default function Upload() {
         onDragLeave={() => setHover(false)}
         onDrop={e => { e.preventDefault(); setHover(false); onFiles([...e.dataTransfer.files]); }}
       >
-        <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={e => { onFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
+        <input ref={inputRef} type="file" accept={PHOTO_ACCEPT} multiple hidden onChange={e => { onFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
         <span className="dropzone__icon"><IconUpload width={40} /></span>
         <p className="dropzone__title">{progress ? `Adding photos… ${progress.done} / ${progress.total}` : 'Drag photos here'}</p>
         {progress ? (
@@ -78,7 +68,7 @@ export default function Upload() {
           <>
             <p className="dropzone__or">or</p>
             <button type="button" className="btn" onClick={() => inputRef.current?.click()}>Choose from device</button>
-            <p className="dropzone__note">JPG, PNG or WebP · up to {MAX_FILE_MB} MB each</p>
+            <p className="dropzone__note">JPG, PNG, WebP or HEIC · up to {MAX_FILE_MB} MB each</p>
           </>
         )}
         <p className="dropzone__hand hand"><CurlyArrow width={70} /> the good ones & the silly ones</p>
@@ -95,11 +85,12 @@ export default function Upload() {
       )}
 
       <div className="choices">
-        <button type="button" className="choice choice--auto" onClick={autoFill} disabled={!count || Boolean(progress)}>
+        <input ref={autoInputRef} type="file" accept={PHOTO_ACCEPT} multiple hidden onChange={e => { onFiles([...(e.target.files ?? [])], true); e.target.value = ''; }} />
+        <button type="button" className="choice choice--auto" onClick={() => (count ? setAutofilling(true) : autoInputRef.current?.click())} disabled={Boolean(progress)}>
           <span className="badge-icon"><IconSparkles /></span>
           <strong>Auto-fill my diary</strong>
-          <span>We arrange every photo into collage layouts across your pages — then tweak anything you like.</span>
-          <span className="choice__go">Arrange for me <IconArrowRight width={20} /></span>
+          <span>{count ? 'We match your photos to layouts that suit their shape. Check the plan first, then tweak anything you like.' : 'Choose your photos and we’ll match them to layouts that suit their shape. Then tweak anything you like.'}</span>
+          <span className="choice__go">{count ? 'Arrange for me' : 'Choose photos'} <IconArrowRight width={20} /></span>
         </button>
         <button type="button" className="choice" onClick={() => navigate('../design', { relative: 'path' })} disabled={Boolean(progress)}>
           <span className="badge-icon badge-icon--lilac"><IconWand /></span>
@@ -108,6 +99,8 @@ export default function Upload() {
           <span className="choice__go">Open the editor <IconArrowRight width={20} /></span>
         </button>
       </div>
+
+      {autofilling && <AutofillDialog onClose={() => setAutofilling(false)} onDone={() => navigate('../design', { relative: 'path' })} />}
     </div>
   );
 }
