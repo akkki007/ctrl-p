@@ -1,4 +1,4 @@
-import { BINDINGS, PAPERS, PAGE_RULES, SHIPPING, SIZES } from '../../shared/pricing.ts';
+import { ACCEPTED_PAYMENT_METHODS, BINDINGS, PAPERS, PAGE_RULES, SHIPPING, SIZES } from '../../shared/pricing.ts';
 import { getTemplate } from '../../shared/catalog.ts';
 import type { CreateOrderPayload, CustomerDetails, PreflightSummary } from '../../shared/types.ts';
 
@@ -56,8 +56,8 @@ export function parseOrderPayload(body: unknown): CreateOrderPayload {
 
   const shipping = b.shipping in SHIPPING ? b.shipping : null;
   if (!shipping) errors.shipping = 'Choose a delivery option';
-  const paymentMethod = b.paymentMethod === 'cod' || b.paymentMethod === 'online' ? b.paymentMethod : null;
-  if (!paymentMethod) errors.paymentMethod = 'Choose a payment method';
+  const paymentMethod = ACCEPTED_PAYMENT_METHODS.find(m => m === b.paymentMethod);
+  if (!paymentMethod) errors.paymentMethod = 'This payment method isn’t available';
 
   if (Object.keys(errors).length) throw new ValidationError(errors);
   return { customer, items, shipping, paymentMethod, promoCode: str(b.promoCode, 30) || undefined } as CreateOrderPayload;

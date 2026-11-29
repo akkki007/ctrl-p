@@ -27,7 +27,6 @@ export type PublicOrder = Omit<OrderRecord, 'customer'> & { customer: { name: st
 export const api = {
   createOrder: (payload: CreateOrderPayload) =>
     request<{ order: PublicOrder; uploads: { index: number; expectedFiles: number; url: string }[] }>('/api/orders', { method: 'POST', body: JSON.stringify(payload) }),
-  pay: (id: string) => request<{ order: PublicOrder; mode: string }>(`/api/orders/${id}/pay`, { method: 'POST' }),
   getOrder: (id: string) => request<{ order: PublicOrder }>(`/api/orders/${encodeURIComponent(id)}`),
 
   /** Multipart upload with progress (fetch has no upload progress). */

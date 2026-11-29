@@ -12,6 +12,9 @@ const NAV = [
   { to: '/diaries', label: 'My diaries' },
 ];
 
+/** Set VITE_SUPPORT_EMAIL in web/.env. Without it the Contact link is hidden rather than broken. */
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL as string | undefined;
+
 export function Toasts() {
   const { toasts, dismiss } = useToasts();
   return (
@@ -72,7 +75,7 @@ export function SiteFooter() {
         <nav className="site-footer__links" aria-label="Footer">
           <Link to="/templates">Templates</Link>
           <Link to="/#faq">FAQ</Link>
-          <a href="mailto:hello@bookdiaries.example">Contact</a>
+          {SUPPORT_EMAIL && <a href={`mailto:${SUPPORT_EMAIL}`}>Contact</a>}
         </nav>
       </div>
     </footer>

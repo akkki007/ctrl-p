@@ -1,8 +1,8 @@
-.order { padding-block: 26px 70px; }
+.order { padding-block: var(--page-top) var(--page-bottom); }
 .order__grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(30px, 5vw, 70px); align-items: start; }
 .order__visual { position: sticky; top: 24px; display: grid; place-items: center; aspect-ratio: 0.9; border: var(--bw-thick) solid var(--ink); box-shadow: 14px 14px 0 var(--shadow); }
 .order__size-tag { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--white); padding: 4px 12px; border: 2px solid var(--ink); white-space: nowrap; }
-.order__form h1 { font-size: clamp(2.2rem, 4vw, 3.2rem); font-weight: 600; margin: 6px 0 10px; }
+.order__form h1 { font-size: var(--title); font-weight: var(--title-weight); margin: 6px 0 10px; }
 .order__block { padding-block: 22px; border-bottom: 2px dashed var(--rule); }
 .order__block h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 12px; }
 .order__row { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }

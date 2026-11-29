@@ -28,13 +28,14 @@ npm start            # http://localhost:8787  (set PORT to change)
 | Preview | `/create/:id/preview` | 3D flip-book of the whole diary |
 | Order | `/create/:id/order` | Size, binding, paper, gift box, quantity, print check, add to cart |
 | Cart | `/cart` | Quantities, delivery method, promo code, multi-book discount |
-| Checkout | `/checkout` | Address + payment → print files rendered and uploaded with progress |
+| Checkout | `/checkout` | Address, cash on delivery → print files rendered and uploaded with progress |
 | Confirmation | `/order/:orderId` | Order status and totals from the API |
 | Drafts | `/diaries` | Continue, preview, duplicate or delete saved diaries |
 
 ### Editor
 
-- **Photos:** drag onto frames or drop files straight from the desktop. “Fill empty frames” or “Rebuild all pages” arranges photos automatically, matching landscape/portrait photos to frame shapes.
+- **Photos:** drag onto frames or drop files straight from the desktop. “Fill empty frames” or “Rebuild all pages” arranges photos automatically. Rebuilt pages get frames made from their photos’ shapes, so auto-fill crops about 10% of a photo at most (circle, arch, heart and locked frames on the covers and first page keep their shape, so they can crop more). “Fill empty frames” never resizes frames.
+- **Photo formats:** JPG, PNG, WebP and HEIC. If the browser can’t open HEIC, photos are converted on the customer’s device (`web/src/lib/heic.ts`), one at a time, keeping their date and Display P3 colours (as sRGB).
 - **Layouts:** 17 collage layouts (grids, mosaic, polaroid pile, film strip, stamp album, journal, arches, postcard…).
 - **Frames:** polaroid (with caption), border, rounded, circle, arch, heart, stamp, film, washi tape, pop shadow, plus photo filters.
 - **Crop:** zoom and pan inside any frame.
@@ -57,7 +58,7 @@ web/           React 19 + TypeScript + Vite
   src/admin/     Staff dashboard at /admin (separate lazy bundle)
   public/covers/ Cover art: -sm.webp (cards), .webp (editor), -print.jpg (2700×3600)
 server/        Express 5 + node:sqlite
-  src/orders.ts  Quote, create order, page uploads, payment stub, order lookup
+  src/orders.ts  Quote, create order, page uploads, order lookup
   src/admin/     Admin API: auth & roles, order queries, status machine, print downloads
   src/print/     Print-ready CMYK PDF pipeline: queue, colour conversion, PDF/X writer, prepress checks
   src/email/     Customer email templates and the pluggable transport
@@ -72,7 +73,7 @@ covers/        Source generator for the 10 illustrated covers (node covers/build
 | Templates (name, palette, greeting, fonts) | `shared/catalog.ts`; add art to `web/public/covers/<slug>{-sm.webp,.webp,-print.jpg}` |
 | Collage layouts / stickers | `web/src/editor/layouts.ts`, `web/src/editor/stickers.ts` |
 | Brand colours, fonts, UI kit | `web/src/styles/base.css`, `web/src/styles/kit.css` |
-| Payment gateway | `POST /api/orders/:id/pay` in `server/src/orders.ts` (currently a demo that marks online orders paid) |
+| Payment methods | `ACCEPTED_PAYMENT_METHODS` in `shared/pricing.ts` (cash on delivery only). Online payment also needs a gateway with server-side webhook confirmation and a choice in `Checkout.tsx` |
 | Order lifecycle, roles and permissions | `shared/admin.ts` — the API and the admin UI both read it |
 | Customer emails and courier tracking links | `server/src/email/index.ts` |
 | Print output: bleed, ink limit, PDF/X standard, ICC profile | `server/src/print/config.ts` — see [Print-ready PDFs](#print-ready-pdfs) |
@@ -202,10 +203,10 @@ Production kanban and batching, job sheets, reprints, the customers section, pay
 
 ## Before going live
 
-- Connect a real payment gateway (e.g. Razorpay or Stripe) with webhook verification. Remove the “demo mode” note in `Checkout.tsx`.
+- Orders are cash on delivery only. Before accepting online payments, connect a gateway (e.g. Razorpay or Stripe) with webhook verification.
 - Wire up an email provider — see [Emails](#emails); today they are written to disk, not sent.
 - Have the printer sign off the output spec (ICC profile, bleed, ink limit, PDF/X flavour) and approve a physical test print of a Medium and a Large diary.
 - Customer accounts / cloud drafts if people should continue on another device.
 - Replace the example promo code, contact email and brand name placeholders.
 - Put `server/data` on persistent storage and back it up.
-- HEIC photos (iPhone default) are rejected with a friendly message; add server- or WASM-side conversion if needed.
+- Test HEIC uploads on a real iPhone (from both Photos and Files), and on Android and Windows. The converter, `heic-to`, is LGPL-3.0 and decodes HEVC, so check the licence terms and whether patent licensing applies.

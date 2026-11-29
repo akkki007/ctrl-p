@@ -39,7 +39,8 @@ export default function CreateLayout() {
     <div className={`create ${pathname.endsWith('/design') ? 'create--editor' : ''}`}>
       <header className="create__head">
         <Logo className="create__logo" />
-        <nav className="flow" aria-label="Diary steps">
+        {/* A missing diary has no steps to visit, so don't offer links that go nowhere. */}
+        {status !== 'missing' && <nav className="flow" aria-label="Diary steps">
           <span className="flow__step is-done"><span className="flow__dot"><IconCheck width={14} /></span><span className="flow__label">Cover</span></span>
           {STEPS.map((s, i) => (
             <NavLink key={s.path} to={`/create/${projectId}/${s.path}`} className={`flow__step ${i < step ? 'is-done' : ''} ${i === step ? 'is-current' : ''}`}>
@@ -47,7 +48,7 @@ export default function CreateLayout() {
               <span className="flow__label">{s.label}</span>
             </NavLink>
           ))}
-        </nav>
+        </nav>}
         <div className="create__right">
           {ready && <SaveState />}
           <Link to="/cart" className="create__cart" aria-label={`Cart, ${cartCount} items`}>

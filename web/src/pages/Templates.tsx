@@ -59,8 +59,11 @@ export default function Templates() {
             <span className="hand">start from scratch</span>
           </div>
           <div className="shop-card__meta">
-            <h2>Blank notebook</h2>
-            <p>Design your own cover</p>
+            <div>
+              <h2>Blank notebook</h2>
+              <p>design your own cover</p>
+            </div>
+            <span className="shop-card__go" aria-hidden><IconArrowUpRight width={22} /></span>
           </div>
         </Link>
 

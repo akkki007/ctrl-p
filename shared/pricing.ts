@@ -1,5 +1,10 @@
+import type { PaymentMethod } from './types.ts';
+
 // Single source of truth for prices. The web app shows these numbers and the API
 // recomputes them when an order is placed, so client totals are never trusted.
+
+/** Payment methods new orders may use. Add 'online' only once a real gateway confirms payments on the server. */
+export const ACCEPTED_PAYMENT_METHODS: readonly PaymentMethod[] = ['cod'];
 
 export const CURRENCY = { code: 'INR', locale: 'en-IN' } as const;
 

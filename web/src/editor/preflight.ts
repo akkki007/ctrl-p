@@ -2,7 +2,7 @@ import { PAGE_RULES, SIZES, type SizeKey } from '@shared/pricing';
 import { PAGE_W, type DiaryProject } from '@shared/types';
 import type { PhotoMeta } from '../lib/photos';
 import { innerPageCount } from './factory';
-import { coverCrop, frameInner } from './render/nodes';
+import { coverCrop, frameInner } from './geometry';
 
 export interface PreflightIssue {
   level: 'ok' | 'warn' | 'error';

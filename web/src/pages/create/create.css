@@ -7,14 +7,14 @@
 .create__right { display: flex; align-items: center; gap: 16px; }
 .create__cart { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border: var(--bw) solid var(--ink); border-radius: 50%; background: var(--yellow-soft); }
 .create__cart span { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; padding: 0 5px; display: grid; place-items: center; border-radius: 99px; background: var(--ink); color: var(--white); font-size: 0.72rem; font-weight: 700; }
-.create__state { flex: 1; display: grid; place-content: center; justify-items: center; gap: 16px; padding-block: 60px; text-align: center; }
+.create__state { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: 16px; padding-block: 60px; text-align: center; }
 .create__state h1 { font-size: 2.2rem; font-weight: 600; }
 .create__state p { max-width: 460px; color: var(--ink-soft); }
-.create__state-actions { display: flex; gap: 14px; }
+.create__state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 
 .save-state { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .save-state--saving { color: var(--ink); }
-.save-state--error { color: #c2261e; }
+.save-state--error { color: var(--error); }
 
 .flow { display: flex; align-items: center; gap: 4px; }
 .flow__step { display: flex; align-items: center; gap: 8px; padding: 6px 10px; text-decoration: none; font-weight: 600; font-size: 0.92rem; color: var(--muted); border-radius: 99px; position: relative; }
@@ -33,7 +33,7 @@ a.flow__step:hover { color: var(--ink); }
 }
 @media (max-width: 560px) {
   .create__head { gap: 8px; padding-inline: 12px; }
-  .create__logo { display: none; }
+  .create__head:has(.flow) .create__logo { display: none; }
   .flow { gap: 0; }
   .flow__step { padding: 4px 6px; gap: 6px; }
   .flow__step + .flow__step::before { left: -5px; width: 8px; }
@@ -44,10 +44,10 @@ a.flow__step:hover { color: var(--ink); }
 .loader { width: 54px; height: 54px; border: 5px solid var(--ink); border-right-color: var(--yellow); border-radius: 50%; animation: spin 0.9s linear infinite; }
 
 /* ——— Upload ——— */
-.upload { padding-block: 40px 70px; }
+.upload { padding-block: var(--page-top) var(--page-bottom); }
 .upload__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 30px; }
-.upload__eyebrow { color: var(--coral); }
-.upload h1 { font-size: clamp(2.2rem, 4.8vw, 3.8rem); font-weight: 600; margin: 8px 0 14px; }
+.upload__eyebrow { color: var(--coral-text); }
+.upload h1 { font-size: var(--title); font-weight: var(--title-weight); margin: 8px 0 14px; }
 .upload__lede { max-width: 40em; color: var(--ink-soft); font-size: 1.1rem; }
 .upload__sticky { width: 110px; flex: none; transform: rotate(12deg); }
 

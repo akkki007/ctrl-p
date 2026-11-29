@@ -60,7 +60,7 @@ export default function Preview() {
       </div>
 
       {stats.empty > 0 && (
-        <p className="preview__warn wrap"><IconWarning width={18} /> {stats.empty} empty photo frame{stats.empty > 1 ? 's' : ''} will print blank. <Link to="../design" relative="path" className="text-link">Fill them</Link></p>
+        <p className="preview__warn wrap"><IconWarning width={18} /> <span>{stats.empty} empty photo frame{stats.empty > 1 ? 's' : ''} will print blank. <Link to="../design" relative="path" className="text-link">Fill them</Link></span></p>
       )}
 
       <div

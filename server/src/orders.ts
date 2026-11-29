@@ -150,23 +150,8 @@ ordersRouter.post('/orders/:id/items/:index/files', (req, res, next) => {
   });
 });
 
-// Payment integration point: swap this for Razorpay / Stripe order creation + webhook verification.
-ordersRouter.post('/orders/:id/pay', (req, res) => {
-  const order = findOrder(req);
-  if (!order) return res.status(404).json({ error: 'Order not found' });
-  if (order.paymentMethod === 'online' && order.paymentStatus === 'pending') {
-    order.paymentStatus = 'paid';
-    orders.update(order);
-    orderEvents.record({
-      orderId: order.id,
-      type: 'payment_changed',
-      actorType: 'system',
-      note: 'Marked paid (demo payment)',
-      data: { from: 'pending', to: 'paid' },
-    });
-  }
-  res.json({ order: publicView(order), mode: 'demo' });
-});
+// Online payment is off (see ACCEPTED_PAYMENT_METHODS). A gateway must confirm payments with a
+// verified webhook; never let the browser mark an order as paid.
 
 ordersRouter.get('/orders/:id', (req, res) => {
   const order = findOrder(req);

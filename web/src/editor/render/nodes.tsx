@@ -5,6 +5,7 @@ import { SIZES } from '@shared/pricing';
 import { PAGE_H, PAGE_W, type Background, type DiaryElement, type FrameStyle, type PhotoElement, type ShapeElement, type StickerElement, type TextElement } from '@shared/types';
 import { usePhotoImage, useUrlImage } from '../../lib/imageCache';
 import type { PhotoMeta, PhotoVariant } from '../../lib/photos';
+import { coverCrop, frameInner } from '../geometry';
 import { getSticker } from '../stickers';
 
 type Native = CanvasRenderingContext2D;
@@ -87,14 +88,6 @@ export const BackgroundNode = memo(function BackgroundNode({ bg, variant }: { bg
 
 /* ——— Photos ——— */
 
-export function coverCrop(iw: number, ih: number, tw: number, th: number, zoom: number, panX: number, panY: number) {
-  const scale = Math.max(tw / iw, th / ih) * Math.max(1, zoom);
-  const cw = tw / scale, ch = th / scale;
-  const maxX = (iw - cw) / 2, maxY = (ih - ch) / 2;
-  const cx = iw / 2 + panX * maxX, cy = ih / 2 + panY * maxY;
-  return { x: cx - cw / 2, y: cy - ch / 2, width: cw, height: ch };
-}
-
 const FILTER_CSS: Record<PhotoElement['filter'], string> = {
   none: '',
   mono: 'grayscale(1) contrast(1.08)',
@@ -103,18 +96,6 @@ const FILTER_CSS: Record<PhotoElement['filter'], string> = {
   cool: 'saturate(0.9) hue-rotate(10deg) brightness(1.04)',
   fade: 'contrast(0.84) brightness(1.1) saturate(0.78)',
 };
-
-export function frameInner(frame: FrameStyle, w: number, h: number) {
-  const s = Math.min(w, h);
-  switch (frame) {
-    case 'border': { const p = s * 0.04; return { x: p, y: p, w: w - 2 * p, h: h - 2 * p }; }
-    case 'polaroid': { const p = s * 0.05; return { x: p, y: p, w: w - 2 * p, h: h - p - Math.max(p * 2.6, h * 0.15) }; }
-    case 'stamp': { const p = s * 0.075; return { x: p, y: p, w: w - 2 * p, h: h - 2 * p }; }
-    case 'film': return { x: w * 0.03, y: h * 0.14, w: w * 0.94, h: h * 0.72 };
-    case 'tape': { const p = s * 0.022; return { x: p, y: p, w: w - 2 * p, h: h - 2 * p }; }
-    default: return { x: 0, y: 0, w, h };
-  }
-}
 
 function clipFor(frame: FrameStyle, w: number, h: number) {
   if (frame === 'circle') return (ctx: Konva.Context) => native(ctx).ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);

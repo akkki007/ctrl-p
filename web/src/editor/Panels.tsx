@@ -3,9 +3,10 @@ import { getTemplate, type Template } from '@shared/catalog';
 import type { BackgroundPattern, FrameStyle, PhotoElement, PhotoFilter, ShapeKind } from '@shared/types';
 import { IconClose, IconSparkles, IconUpload } from '../components/Doodles';
 import { usePhotoThumbUrl } from '../lib/imageCache';
+import { PHOTO_ACCEPT } from '../lib/photos';
 import { useCurrentPage, useProjects, useSelectedElement } from '../store/projects';
 import { toast } from '../store/toast';
-import { fillEmptyFrames, rebuildAllPages } from './autofill';
+import { AutofillDialog } from './AutofillDialog';
 import { Section, Swatches } from './controls';
 import { setPhotoDragData } from './EditorCanvas';
 import { applyLayoutToPage, makePhoto, makeShape, makeSticker, makeText, textRole } from './factory';
@@ -43,10 +44,10 @@ function PhotosPanel() {
   const photos = useProjects(s => s.photos);
   const page = useCurrentPage();
   const selected = useSelectedElement();
-  const tpl = useTemplate();
-  const { addPhotos, updateElement, addElement, select, edit } = useProjects.getState();
+  const { addPhotos, updateElement, addElement, select } = useProjects.getState();
   const inputRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<string | null>(null);
+  const [autofillMode, setAutofillMode] = useState<'fill' | 'rebuild' | null>(null);
 
   const uses: Record<string, number> = {};
   for (const p of project.pages) for (const el of p.elements) if (el.type === 'photo' && el.photoId) uses[el.photoId] = (uses[el.photoId] ?? 0) + 1;
@@ -72,25 +73,14 @@ function PhotosPanel() {
   };
 
   const autofill = (mode: 'fill' | 'rebuild') => {
-    const current = useProjects.getState().project!;
-    if (!current.photoIds.length) return toast('Add some photos first', 'error');
-    if (mode === 'fill') {
-      const { pages, placed } = fillEmptyFrames(current, photos);
-      if (!placed) return toast('No empty frames left — try “Rebuild pages” or add pages.');
-      edit(d => { d.pages = pages as typeof d.pages; });
-      toast(`Placed ${placed} photo${placed > 1 ? 's' : ''} into empty frames`, 'info', { label: 'Undo', run: () => useProjects.getState().undo() });
-    } else {
-      if (!confirm('Rebuild every inner page around your photos? Text you added to those pages will be replaced. (You can undo.)')) return;
-      const { pages, placed, added } = rebuildAllPages(current, photos, tpl);
-      edit(d => { d.pages = pages as typeof d.pages; });
-      toast(`Arranged ${placed} photos${added ? `, added ${added} pages` : ''}`, 'info', { label: 'Undo', run: () => useProjects.getState().undo() });
-    }
+    if (!project.photoIds.length) return toast('Add some photos first', 'error');
+    setAutofillMode(mode);
   };
 
   return (
     <>
       <Section title={`Your photos (${project.photoIds.length})`}>
-        <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={e => { onFiles(e.target.files); e.target.value = ''; }} />
+        <input ref={inputRef} type="file" accept={PHOTO_ACCEPT} multiple hidden onChange={e => { onFiles(e.target.files); e.target.value = ''; }} />
         <button type="button" className="btn btn--sm btn--white btn--block" onClick={() => inputRef.current?.click()} disabled={Boolean(progress)}>
           <IconUpload width={18} /> {progress ? `Adding ${progress}` : 'Add photos'}
         </button>
@@ -98,6 +88,7 @@ function PhotosPanel() {
           <button type="button" className="btn btn--sm btn--yellow btn--block" onClick={() => autofill('fill')}><IconSparkles width={18} /> Fill empty frames</button>
           <button type="button" className="btn btn--sm btn--ghost btn--block" onClick={() => autofill('rebuild')}>Rebuild all pages</button>
         </div>
+        {autofillMode && <AutofillDialog initialMode={autofillMode} onClose={() => setAutofillMode(null)} />}
       </Section>
       {project.photoIds.length ? (
         <>
