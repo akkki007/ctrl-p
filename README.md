@@ -229,3 +229,19 @@ Production kanban and batching, job sheets, reprints, the customers section, pay
 - Replace the example promo code, contact email and brand name placeholders.
 - Put `server/data` on persistent storage and back it up.
 - Test HEIC uploads on a real iPhone (from both Photos and Files), and on Android and Windows. The converter, `heic-to`, is LGPL-3.0 and decodes HEVC, so check the licence terms and whether patent licensing applies.
+
+## Hosting
+
+The live site is https://theprintmemory.akkki.tech, on one EC2 server in Mumbai
+(ap-south-1) behind nginx with a Let's Encrypt certificate that renews itself.
+
+- **Automatic:** every push to `main` runs `.github/workflows/deploy.yml`. It builds
+  the site and, if that works, deploys it with `deploy/deploy.sh`, then checks the
+  live site responds. Watch it under the repository's Actions tab.
+- **By hand:** `deploy/deploy.sh` ships the current commit using your SSH key
+  (`~/.ssh/theprintmemory-key.pem`). Only committed code is sent.
+- **Settings** such as `GOOGLE_CLIENT_ID` and `SUPPORT_EMAIL` go in
+  `/etc/theprintmemory.env` on the server, then `sudo systemctl restart theprintmemory`.
+- **Data** (accounts, orders, uploaded pages) is in `/var/lib/theprintmemory` on the
+  server. Deploys never touch it; the previous release is kept in
+  `/srv/theprintmemory/app.prev`.

@@ -1,0 +1,83 @@
+# Builds every push to main and, if it builds, puts it live on the EC2 server
+# (https://theprintmemory.akkki.tech) with deploy/deploy.sh.
+#
+# Set up once, outside this file:
+#   secret   AWS_DEPLOY_ROLE_ARN  IAM role this workflow signs in as (GitHub OIDC,
+#                                 main branch only); it may only open and close
+#                                 SSH on the server's security group
+#   secret   DEPLOY_SSH_KEY       private key whose public half is on the server
+#   variable DEPLOY_KNOWN_HOSTS   the server's SSH host keys (ssh-keyscan)
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the running one instead of cutting it off.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # lets the job sign in to AWS without stored AWS keys
+
+env:
+  AWS_REGION: ap-south-1
+  SECURITY_GROUP: sg-071b172ec5cd8abd7
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Stop here, before touching the server, if the site does not build.
+      - name: Build
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Open SSH for this runner
+        run: |
+          IP=$(curl -fsS https://checkip.amazonaws.com)
+          echo "RUNNER_IP=$IP" >> "$GITHUB_ENV"
+          aws ec2 authorize-security-group-ingress --group-id "$SECURITY_GROUP" \
+            --ip-permissions "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=$IP/32,Description=github-actions-deploy}]"
+
+      - name: Deploy
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          DEPLOY_KEY=~/.ssh/deploy_key ./deploy/deploy.sh
+
+      - name: Check the live site
+        run: |
+          for i in $(seq 1 10); do
+            curl -fsS https://theprintmemory.akkki.tech/api/health && exit 0
+            sleep 3
+          done
+          exit 1
+
+      - name: Close SSH again
+        if: always() && env.RUNNER_IP != ''
+        run: |
+          aws ec2 revoke-security-group-ingress --group-id "$SECURITY_GROUP" \
+            --ip-permissions "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=$RUNNER_IP/32}]"
+          rm -f ~/.ssh/deploy_key

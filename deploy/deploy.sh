@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Ships the current commit to the EC2 server, builds it there and restarts it.
 #   deploy/deploy.sh            deploy HEAD
-#   DOMAIN=shop.example.in deploy/deploy.sh   also sets the nginx server name
+#   DOMAIN=other.example.in deploy/deploy.sh   use another domain for nginx
 # Only committed code is sent (git archive), never local files such as .env.
 set -euo pipefail
 HOST=${DEPLOY_HOST:-ubuntu@13.203.4.33}
 KEY=${DEPLOY_KEY:-$HOME/.ssh/theprintmemory-key.pem}
-DOMAIN=${DOMAIN:-_}
+DOMAIN=${DOMAIN:-theprintmemory.akkki.tech}
 cd "$(dirname "$0")/.."
 REV=$(git rev-parse --short HEAD)
 [ -z "$(git status --porcelain --untracked-files=no)" ] || echo "note: uncommitted changes are not deployed"
