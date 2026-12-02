@@ -16,6 +16,9 @@ const serveWeb = process.argv.includes('--prod') || process.env.NODE_ENV === 'pr
 
 const app = express();
 app.disable('x-powered-by');
+// Behind nginx on the same machine: take the visitor's address from it, so the sign-in
+// rate limits apply per visitor instead of to everyone at once.
+if (process.env.TRUST_PROXY === 'loopback') app.set('trust proxy', 'loopback');
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
@@ -37,7 +40,9 @@ const onError: ErrorRequestHandler = (err, _req, res, _next) => {
 };
 app.use(onError);
 
-app.listen(PORT, () => {
+const HOST = process.env.HOST || undefined;
+
+app.listen(PORT, HOST as string, () => {
   console.log(`theprintmemory API on http://localhost:${PORT}${serveWeb ? ' (serving web/dist)' : ''}`);
   startPrintWorker();
   const purge = () => { purgeExpiredSessions(); customerSessions.purgeExpired(); };
