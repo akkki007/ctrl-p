@@ -36,7 +36,7 @@ sudo nginx -t -q
 
 echo "→ switching to $REV"
 sudo rm -rf /srv/theprintmemory/app.prev
-[ -d /srv/theprintmemory/app ] && sudo mv /srv/theprintmemory/app /srv/theprintmemory/app.prev
+sudo test -d /srv/theprintmemory/app && sudo mv /srv/theprintmemory/app /srv/theprintmemory/app.prev
 sudo mv $NEW /srv/theprintmemory/app
 sudo systemctl daemon-reload
 sudo systemctl enable -q theprintmemory
