@@ -1,8 +1,8 @@
 // Build a print PDF for a real order from the command line.
 //
-//   npm run print:pdf -w server -- EP-XXXXXXXX          # every diary
-//   npm run print:pdf -w server -- EP-XXXXXXXX 1        # just diary 1
-//   npm run print:pdf -w server -- EP-XXXXXXXX 1 --icc ./profiles/PSOcoated.icc
+//   npm run print:pdf -w server -- TPM-XXXXXXXX          # every diary
+//   npm run print:pdf -w server -- TPM-XXXXXXXX 1        # just diary 1
+//   npm run print:pdf -w server -- TPM-XXXXXXXX 1 --icc ./profiles/PSOcoated.icc
 //
 // Runs the build in the foreground and prints the prepress report, so a failure
 // is readable instead of buried in the queue's retry log. Use --dry-run to leave
@@ -27,7 +27,7 @@ const itemArg = positional[1];
 const dryRun = argv.includes('--dry-run');
 
 if (!orderId) {
-  console.error('Usage: npm run print:pdf -w server -- EP-XXXXXXXX [itemNumber] [--icc profile.icc] [--dry-run]');
+  console.error('Usage: npm run print:pdf -w server -- TPM-XXXXXXXX [itemNumber] [--icc profile.icc] [--dry-run]');
   process.exit(2);
 }
 

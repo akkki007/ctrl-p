@@ -1,7 +1,7 @@
 {
-  "name": "everpages",
+  "name": "theprintmemory",
   "private": true,
-  "description": "Everpages — custom travel photo diaries: template shop, photo-book editor, cart & ordering.",
+  "description": "theprintmemory — custom travel photo diaries: template shop, photo-book editor, cart & ordering.",
   "workspaces": [
     "web",
     "server"

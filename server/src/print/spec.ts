@@ -46,7 +46,7 @@ const slug = (s: string) =>
 
 const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** `EP-XXXXXXXX_item-1_<title>_<Size>_<Binding>_<Paper>_<N>p_qty<Q>.pdf` */
+/** `TPM-XXXXXXXX_item-1_<title>_<Size>_<Binding>_<Paper>_<N>p_qty<Q>.pdf` */
 export function printFileName(orderId: string, itemIndex: number, title: string, options: BookOptions, pages: number, qty: number) {
   const parts = [
     orderId,

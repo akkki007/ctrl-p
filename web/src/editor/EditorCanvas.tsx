@@ -10,7 +10,7 @@ import { useEditorUi } from './uiStore';
 
 const PAD = 56;
 const SNAP = 10;
-const PHOTO_MIME = 'application/x-ep-photo';
+const PHOTO_MIME = 'application/x-tpm-photo';
 
 export const setPhotoDragData = (e: ReactDragEvent, photoId: string) => {
   e.dataTransfer.setData(PHOTO_MIME, photoId);

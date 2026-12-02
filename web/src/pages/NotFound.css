@@ -2,7 +2,7 @@
 
 .lost__frame { width: min(100% - 28px, 820px); padding: clamp(12px, 2vw, 22px); }
 .lost__scene { position: relative; display: flex; align-items: center; justify-content: center; gap: clamp(14px, 4vw, 48px); min-height: clamp(230px, 42vw, 400px); border: var(--bw) solid var(--ink); background-size: 40px 40px; overflow: hidden; isolation: isolate; }
-.lost__digit { font-size: clamp(6.5rem, 23vw, 15rem); font-weight: 700; line-height: 1; letter-spacing: -0.05em; text-shadow: 0.035em 0.035em 0 var(--pink); }
+.lost__digit { font-size: clamp(5rem, 23vw, 15rem); font-weight: 700; line-height: 1; letter-spacing: -0.05em; text-shadow: 0.035em 0.035em 0 var(--pink); }
 .lost__book { flex: none; rotate: 5deg; }
 .lost__cover { display: grid; place-content: center; justify-items: center; gap: 8px; height: 100%; background: var(--sky); }
 .lost__cover .hand { font-size: clamp(0.95rem, 2.4vw, 1.7rem); line-height: 1; }

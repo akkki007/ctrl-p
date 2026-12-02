@@ -26,7 +26,7 @@ export interface EmailTransport {
 }
 
 const BUSINESS = {
-  name: process.env.BUSINESS_NAME ?? 'Everpages',
+  name: process.env.BUSINESS_NAME ?? 'theprintmemory',
   supportEmail: process.env.SUPPORT_EMAIL ?? 'support@example.com',
 };
 

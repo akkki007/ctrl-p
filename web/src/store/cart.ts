@@ -52,7 +52,7 @@ export const useCart = create<CartState>()(
       setPromo: promoCode => set({ promoCode }),
       setShipping: shipping => set({ shipping }),
     }),
-    { name: 'ep-cart', version: 1 },
+    { name: 'tpm-cart', version: 1 },
   ),
 );
 

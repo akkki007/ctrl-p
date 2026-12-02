@@ -8,7 +8,7 @@ import './NotFound.css';
 export default function NotFound() {
   useEffect(() => {
     const previous = document.title;
-    document.title = 'Page not found — Everpages';
+    document.title = 'Page not found — theprintmemory';
     return () => { document.title = previous; };
   }, []);
 

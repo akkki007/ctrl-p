@@ -56,3 +56,9 @@
   .detail__visual { position: relative; top: 0; max-width: 520px; width: 100%; margin-inline: auto; }
   .detail__more-grid { grid-template-columns: repeat(2, 1fr); gap: 36px; }
 }
+
+/* Phones: a taller frame so the greeting sits under the book, not across it. */
+@media (max-width: 600px) {
+  .detail__visual { aspect-ratio: 0.82; }
+  .detail__hand { right: 14px; bottom: 10px; font-size: 1.4rem; }
+}

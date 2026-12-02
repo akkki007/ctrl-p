@@ -1,12 +1,35 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { coverUrls, COVERS } from '@shared/catalog';
-import { formatMoney, PAGE_RULES, SIZES } from '@shared/pricing';
+import { formatMoney, PAGE_RULES, SHIPPING, SIZES } from '@shared/pricing';
 import { BookMockup } from '../components/BookMockup';
 import {
-  Bulb, CurlyArrow, Cursor, IconArrowUpRight, IconAsterisk, IconBook, IconPhotos, IconTruck, IconWand, LoopArrowDown, PaperPlane, Smiley, Starburst, SunFace,
+  Bulb, CurlyArrow, Cursor, IconArrowRight, IconArrowUpRight, IconCheck, IconAsterisk, IconBook, IconPhotos, IconTruck, IconWand, LoopArrowDown, Smiley, Starburst, SunFace,
 } from '../components/Doodles';
 import { DoodleHeading, LinkButton, Marquee, Selectable, SketchFrame, useReveal } from '../components/Kit';
 import './Home.css';
+
+/** Covers the hero cycles through. Mostly India, with a couple from abroad. */
+const HERO_PICKS = ['jaipur', 'north-goa', 'leh', 'udaipur', 'alappuzha', 'mumbai', 'france', 'japan'];
+const HERO_SIDES = { left: 'agra', right: 'varanasi' };
+const pick = (slug: string) => COVERS.find(t => t.slug === slug)!;
+
+const TRUST = [
+  'Cash on delivery',
+  `Free shipping over ${formatMoney(SHIPPING.standard.freeOver)}`,
+  'No sign-up, autosaves as you go',
+];
+
+function useHeroCover() {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    HERO_PICKS.forEach(slug => { new Image().src = coverUrls(slug).small; });
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setInterval(() => setIndex(i => (i + 1) % HERO_PICKS.length), 2000);
+    return () => window.clearInterval(id);
+  }, []);
+  return HERO_PICKS[index];
+}
 
 const FEATURED = ['agra', 'france', 'japan', 'jaipur', 'usa', 'mexico'];
 
@@ -35,49 +58,53 @@ const FAQ = [
 
 export default function Home() {
   const ref = useReveal<HTMLDivElement>();
+  const heroSlug = useHeroCover();
+  const current = pick(heroSlug);
 
   return (
     <div className="home" ref={ref}>
       {/* ——— Hero ——— */}
       <section className="hero wrap">
         <div className="hero__copy">
-          <div className="sticky hero__sticky float--slow float" aria-hidden><SunFace width="70%" /></div>
+          <span className="hand-tag hand-tag--yellow hero__eyebrow">travel photo books, made by you</span>
           <h1 className="hero__title">
             Your trips, printed as <span className="hl">storybooks</span>
           </h1>
           <p className="hero__lede">
-            Pick a hand-illustrated cover, drop in your travel photos and design every page with collages, frames and doodles.
-            We print it on thick paper and deliver it to your door.
+            Pick a hand-illustrated cover of the place you went, from Jaipur to Japan. Drop in your photos,
+            and we print a hardcover diary and deliver it to your door.
           </p>
           <div className="hero__actions">
-            <LinkButton to="/templates" size="lg" lines>Start your diary</LinkButton>
+            <LinkButton to="/templates" size="lg" lines>Start your diary <IconArrowRight width={22} /></LinkButton>
             <Link to="/templates/blank" className="text-link">or start from scratch</Link>
           </div>
+          <ul className="hero__trust">
+            {TRUST.map(t => <li key={t}><IconCheck width={18} /> {t}</li>)}
+          </ul>
           <ul className="hero__facts mono">
-            <li>{PAGE_RULES.min}–{PAGE_RULES.max} pages</li>
-            <li>300 dpi print</li>
-            <li>from {formatMoney(SIZES.medium.base)}</li>
+            <li><strong>{PAGE_RULES.min}–{PAGE_RULES.max}</strong> pages</li>
+            <li><strong>300</strong> dpi print</li>
+            <li><strong>{formatMoney(SIZES.medium.base)}</strong> onwards</li>
           </ul>
         </div>
 
         <div className="hero__art">
-          <p className="hero__note hand"><Smiley width={26} /> your trip here</p>
+          <div className="sticky hero__sticky float--slow float" aria-hidden><SunFace width="70%" /></div>
+          <p className="hero__note hand"><Smiley width={26} /> your {current.country} trip here</p>
           <CurlyArrow className="hero__arrow" />
           <SketchFrame className="hero__frame">
             <span className="hero__pin hero__pin--l" /><span className="hero__pin hero__pin--r" />
             <Bulb className="hero__bulb" />
-            <div className="hero__stage grid-paper">
-              <BookMockup src={coverUrls('japan').small} width="39%" tilt={24} className="hero__book hero__book--l" spineColor="#e6dcc6" alt="Japan diary cover" />
-              <BookMockup src={coverUrls('italy').small} width="39%" tilt={-24} className="hero__book hero__book--r" spineColor="#f2e3bd" alt="Italy diary cover" />
-              <BookMockup src={coverUrls('france').small} width="48%" tilt={-18} className="hero__book hero__book--c" spineColor="#e9dcc6" alt="France diary cover" />
-            </div>
-            <Starburst className="hero__burst" color="var(--coral)" />
+            <Link to={`/templates/${heroSlug}`} className="hero__stage grid-paper" style={{ background: current.palette.accent2 }} aria-label={`Open the ${current.country} cover`}>
+              <BookMockup eager src={coverUrls(HERO_SIDES.left).small} width="39%" tilt={24} className="hero__book hero__book--l" spineColor={pick(HERO_SIDES.left).coverColor} alt="Agra diary cover" />
+              <BookMockup eager src={coverUrls(HERO_SIDES.right).small} width="39%" tilt={-24} className="hero__book hero__book--r" spineColor={pick(HERO_SIDES.right).coverColor} alt="Varanasi diary cover" />
+              <BookMockup eager key={heroSlug} src={coverUrls(heroSlug).small} width="48%" tilt={-18} className="hero__book hero__book--c" spineColor={current.coverColor} alt={`${current.country} diary cover`} />
+            </Link>
           </SketchFrame>
-          <PaperPlane className="hero__plane" />
         </div>
       </section>
 
-      <Marquee items={COVERS.map(t => t.country)} />
+      <Marquee items={[...COVERS].sort((a, b) => Number(b.region === 'India') - Number(a.region === 'India')).map(t => t.country)} />
 
       {/* ——— How it works ——— */}
       <section id="how" className="how wrap">

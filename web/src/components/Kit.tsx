@@ -66,9 +66,9 @@ export function Selectable({ children, className = '', style, as: Tag = 'div' }:
 }
 
 export const Logo = ({ className = '' }: { className?: string }) => (
-  <Link to="/" className={`logo ${className}`} aria-label="Everpages home">
+  <Link to="/" className={`logo ${className}`} aria-label="theprintmemory home">
     <Sparkle className="logo__mark" />
-    <span>everpages</span>
+    <span>theprintmemory</span>
   </Link>
 );
 

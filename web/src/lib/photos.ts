@@ -15,7 +15,7 @@ export interface PhotoMeta {
   takenAt?: number;
 }
 
-const store = createStore('everpages-photos', 'photos');
+const store = createStore('theprintmemory-photos', 'photos');
 
 const LIMITS: Record<PhotoVariant, number> = { thumb: 420, preview: 1800, original: 4200 };
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp'];

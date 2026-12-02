@@ -9,7 +9,7 @@ import { buildProject, cloneElement, innerPageCount, newInnerPage, slotStats, ui
 import { deletePhotos, getPhotoMetas, importPhoto, PhotoImportError, type PhotoMeta } from '../lib/photos';
 import { forgetPhotos } from '../lib/imageCache';
 
-const projectStore = createStore('everpages-projects', 'projects');
+const projectStore = createStore('theprintmemory-projects', 'projects');
 
 export interface ProjectMeta {
   id: string;
@@ -332,7 +332,7 @@ export const useProjects = create<ProjectState>()(
         },
       };
     },
-    { name: 'ep-projects', version: 1, partialize: s => ({ metas: s.metas }) },
+    { name: 'tpm-projects', version: 1, partialize: s => ({ metas: s.metas }) },
   ),
 );
 

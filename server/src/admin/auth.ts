@@ -19,7 +19,7 @@ const scryptAsync = promisify(scrypt) as (password: string, salt: Buffer, keylen
 const SCRYPT = { N: 2 ** 16, r: 8, p: 1, maxmem: 128 * 1024 * 1024 };
 const KEY_LENGTH = 64;
 
-export const SESSION_COOKIE = 'ep_admin';
+export const SESSION_COOKIE = 'tpm_admin';
 /** Idle timeout, refreshed on every authenticated request. */
 export const SESSION_IDLE_MS = 12 * 60 * 60 * 1000;
 

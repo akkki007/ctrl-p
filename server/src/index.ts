@@ -34,7 +34,7 @@ const onError: ErrorRequestHandler = (err, _req, res, _next) => {
 app.use(onError);
 
 app.listen(PORT, () => {
-  console.log(`Everpages API on http://localhost:${PORT}${serveWeb ? ' (serving web/dist)' : ''}`);
+  console.log(`theprintmemory API on http://localhost:${PORT}${serveWeb ? ' (serving web/dist)' : ''}`);
   startPrintWorker();
   purgeExpiredSessions();
   setInterval(purgeExpiredSessions, 60 * 60 * 1000).unref();

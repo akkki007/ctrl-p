@@ -10,16 +10,18 @@ interface Props {
   tilt?: number;
   className?: string;
   alt?: string;
+  /** Load the cover right away; use for books above the fold. */
+  eager?: boolean;
   style?: CSSProperties;
 }
 
 /** A 3D hardcover book built with CSS transforms. */
-export function BookMockup({ src, children, spineColor = '#e9e1cf', width = 260, tilt = -26, className = '', alt = '', style }: Props) {
+export function BookMockup({ src, children, spineColor = '#e9e1cf', width = 260, tilt = -26, className = '', alt = '', eager = false, style }: Props) {
   return (
     <div className={`book ${className}`} style={{ '--book-w': typeof width === 'number' ? `${width}px` : width, '--tilt': `${tilt}deg`, '--spine': spineColor, ...style } as CSSProperties}>
       <div className="book__body">
         <div className="book__cover">
-          {src ? <img src={src} alt={alt} loading="lazy" draggable={false} /> : children}
+          {src ? <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} draggable={false} /> : children}
           <span className="book__gloss" />
         </div>
         <div className="book__spine" />

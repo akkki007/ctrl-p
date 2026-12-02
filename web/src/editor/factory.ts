@@ -129,7 +129,7 @@ export function buildProject(tpl: Template): DiaryProject {
     id: uid(), kind: 'back', background: { color: tpl.coverColor, pattern: 'plain', patternColor: tpl.palette.ink, image: null },
     elements: [
       makeSticker('sparkle', { x: 415, y: 930, width: 70, height: 70, tint: inkOnCover(tpl) }),
-      makeText({ x: 150, y: 1020, width: 600, text: 'made with everpages', fontFamily: 'Courier Prime', fontStyle: 'bold', fontSize: 22, letterSpacing: 3, fill: inkOnCover(tpl) }),
+      makeText({ x: 150, y: 1020, width: 600, text: 'made with theprintmemory', fontFamily: 'Courier Prime', fontStyle: 'bold', fontSize: 22, letterSpacing: 3, fill: inkOnCover(tpl) }),
     ],
   };
 

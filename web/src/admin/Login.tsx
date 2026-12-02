@@ -25,7 +25,7 @@ export default function Login({ onSignedIn }: { onSignedIn: (session: Session) =
     <div className="admin admin--centre">
       <form className="login" onSubmit={submit}>
         <h1>
-          Everpages <span>admin</span>
+          theprintmemory <span>admin</span>
         </h1>
         <p className="muted">Staff only. Orders, production and shipping.</p>
 
