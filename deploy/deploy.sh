@@ -21,14 +21,14 @@ sudo rm -rf $NEW && sudo install -d -o tpm -g tpm $NEW
 sudo -u tpm tar -xzf /tmp/app.tgz -C $NEW && rm /tmp/app.tgz
 echo "$REV" | sudo -u tpm tee $NEW/REVISION >/dev/null
 echo "→ installing and building on the server"
-sudo -u tpm -H bash -c "cd $NEW && npm ci --no-audit --no-fund --loglevel=error && npm run build --silent >/dev/null"
+sudo -u tpm -H bash -c "cd $NEW && npm ci --no-audit --no-fund --loglevel=error && npm run build --silent >/dev/null 2>&1"
 
 sudo test -f /etc/theprintmemory.env || { sudo install -m 640 -o root -g tpm /dev/null /etc/theprintmemory.env; }
 sudo install -m 644 $NEW/deploy/theprintmemory.service /etc/systemd/system/theprintmemory.service
 # Keep the domain certbot already set up; only fill it in on first install or when given.
 SITE=/etc/nginx/sites-available/theprintmemory
 if [ ! -f $SITE ] || { [ "$DOMAIN" != "_" ] && ! grep -qs "ssl_certificate" $SITE; }; then
-  sed "s/__DOMAIN__/$DOMAIN/" $NEW/deploy/nginx.conf | sudo tee $SITE >/dev/null
+  sudo sed "s/__DOMAIN__/$DOMAIN/" $NEW/deploy/nginx.conf | sudo tee $SITE >/dev/null
 fi
 sudo ln -sf $SITE /etc/nginx/sites-enabled/theprintmemory
 sudo rm -f /etc/nginx/sites-enabled/default
