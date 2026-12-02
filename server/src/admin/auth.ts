@@ -203,25 +203,28 @@ export function requirePermission(permission: Permission) {
 
 // --- brute-force throttle --------------------------------------------------
 
-const attemptsByIp = new Map<string, { count: number; resetAt: number }>();
 const IP_WINDOW_MS = 15 * 60 * 1000;
-const IP_MAX_ATTEMPTS = 20;
 
-/** Per-IP throttle on top of the per-account lockout. */
-export function loginRateLimit(req: Request, res: Response, next: NextFunction) {
-  const ip = req.ip ?? 'unknown';
-  const now = Date.now();
-  const entry = attemptsByIp.get(ip);
-  if (!entry || entry.resetAt < now) {
-    attemptsByIp.set(ip, { count: 1, resetAt: now + IP_WINDOW_MS });
-    return next();
-  }
-  entry.count++;
-  if (entry.count > IP_MAX_ATTEMPTS) {
-    return res.status(429).json({ error: 'Too many sign-in attempts from this address — wait a few minutes' });
-  }
-  next();
+/** Per-IP throttle on top of the per-account lockout. Each call keeps its own count. */
+export function ipRateLimit(maxAttempts: number) {
+  const attemptsByIp = new Map<string, { count: number; resetAt: number }>();
+  return (req: Request, res: Response, next: NextFunction) => {
+    const ip = req.ip ?? 'unknown';
+    const now = Date.now();
+    const entry = attemptsByIp.get(ip);
+    if (!entry || entry.resetAt < now) {
+      attemptsByIp.set(ip, { count: 1, resetAt: now + IP_WINDOW_MS });
+      return next();
+    }
+    entry.count++;
+    if (entry.count > maxAttempts) {
+      return res.status(429).json({ error: 'Too many sign-in attempts from this address — wait a few minutes' });
+    }
+    next();
+  };
 }
+
+export const loginRateLimit = ipRateLimit(20);
 
 /** Housekeeping, called on a timer from the server entry point. */
 export function purgeExpiredSessions() {

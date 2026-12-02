@@ -42,6 +42,22 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS print_files_status ON print_files (status, created_at);
   CREATE INDEX IF NOT EXISTS print_files_order ON print_files (order_id);
 
+  CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    failed_attempts INTEGER NOT NULL DEFAULT 0,
+    locked_until TEXT,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS user_sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS admin_users (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -158,6 +174,22 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS orders_payment ON orders (payment_status);
   CREATE INDEX IF NOT EXISTS orders_email ON orders (customer_email);
   CREATE INDEX IF NOT EXISTS orders_ship_by ON orders (ship_by);
+`);
+
+// Account columns are added here, apart from the orders backfill above, so that
+// adding them never rewrites existing order rows.
+function addColumns(table: string, columns: Record<string, string>) {
+  const existing = new Set((db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map(c => c.name));
+  for (const [column, type] of Object.entries(columns)) {
+    if (!existing.has(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
+}
+
+addColumns('users', { google_sub: 'TEXT', phone: 'TEXT', address: 'TEXT' });
+addColumns('orders', { user_id: 'TEXT' });
+db.exec(`
+  CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users (google_sub) WHERE google_sub IS NOT NULL;
+  CREATE INDEX IF NOT EXISTS orders_user ON orders (user_id, created_at);
 `);
 
 export type OrderRow = {

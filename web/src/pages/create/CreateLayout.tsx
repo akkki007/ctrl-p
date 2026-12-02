@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
+import { AuthDialog } from '../../components/AuthDialog';
 import { IconCart, IconCheck } from '../../components/Doodles';
-import { Logo } from '../../components/Kit';
+import { Button, Logo } from '../../components/Kit';
 import { Toasts } from '../../components/SiteLayout';
 import { loadEditorFonts } from '../../lib/fonts';
+import { useAuth } from '../../store/auth';
 import { useCartCount } from '../../store/cart';
 import { useProjects } from '../../store/projects';
 import './create.css';
@@ -32,6 +34,10 @@ export default function CreateLayout() {
 
   useEffect(() => { openProject(projectId); }, [projectId, openProject]);
   useEffect(() => { loadEditorFonts(); }, []);
+
+  // Designing needs an account, however the visitor got here (draft, cart link, typed address).
+  const { user, checked, requireAuth } = useAuth();
+  useEffect(() => { requireAuth(); }, [pathname, requireAuth]);
 
   const ready = status === 'ready' && project?.id === projectId;
 
@@ -67,12 +73,22 @@ export default function CreateLayout() {
             <Link className="btn btn--white" to="/templates">Start a new one</Link>
           </div>
         </div>
-      ) : ready ? (
+      ) : checked && !user ? (
+        <div className="create__state wrap">
+          <h1>Log in to design your diary</h1>
+          <p>Your draft is saved in this browser. Log in or sign up to carry on.</p>
+          <div className="create__state-actions">
+            <Button onClick={() => requireAuth()}>Log in or sign up</Button>
+            <Link className="btn btn--white" to="/">Back home</Link>
+          </div>
+        </div>
+      ) : ready && user ? (
         <Outlet />
       ) : (
         <div className="create__state"><span className="loader" aria-label="Loading your diary" /></div>
       )}
       <Toasts />
+      <AuthDialog />
     </div>
   );
 }

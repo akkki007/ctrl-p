@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type InputHTMLAttributes } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { SHIPPING } from '@shared/pricing';
 import type { CustomerDetails } from '@shared/types';
@@ -6,6 +6,7 @@ import { BookMockup } from '../components/BookMockup';
 import { IconArrowLeft, IconCheck, PaperPlane } from '../components/Doodles';
 import { innerPageCount } from '../editor/factory';
 import { api, ApiError } from '../lib/api';
+import { useAuth } from '../store/auth';
 import { useCart } from '../store/cart';
 import { useProjects } from '../store/projects';
 import { toast } from '../store/toast';
@@ -42,6 +43,17 @@ export default function Checkout() {
   const [errors, setErrors] = useState<Partial<Record<keyof CustomerDetails, string>>>({});
   const [progress, setProgress] = useState<Progress | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const { user, requireAuth } = useAuth();
+
+  // Fill in from the account, unless this browser already holds details for the same person
+  // or they have started typing.
+  const touched = useRef(false);
+  useEffect(() => {
+    if (!user || touched.current) return;
+    const saved = loadSaved();
+    if (saved.address1 && saved.email.trim().toLowerCase() === user.email) return;
+    setCustomer({ ...EMPTY, ...user.address, name: user.name, email: user.email, phone: user.phone });
+  }, [user]);
 
   if (!items.length && !progress) return <Navigate to="/cart" replace />;
 
@@ -55,7 +67,7 @@ export default function Checkout() {
         value={customer[key] ?? ''}
         aria-invalid={Boolean(errors[key])}
         aria-describedby={errors[key] ? `co-${key}-error` : undefined}
-        onChange={e => { setCustomer(c => ({ ...c, [key]: e.target.value })); if (errors[key]) setErrors(er => ({ ...er, [key]: undefined })); }}
+        onChange={e => { touched.current = true; setCustomer(c => ({ ...c, [key]: e.target.value })); if (errors[key]) setErrors(er => ({ ...er, [key]: undefined })); }}
       />
       {errors[key] && <span className="field__error" id={`co-${key}-error`}>{errors[key]}</span>}
     </div>
@@ -69,6 +81,8 @@ export default function Checkout() {
       document.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus();
       return;
     }
+    // Orders are filed under an account so they show up in "My orders".
+    if (!(await requireAuth())) return;
     setFailure(null);
     try {
       // Make sure every diary is still here and the cart reflects its current page count.

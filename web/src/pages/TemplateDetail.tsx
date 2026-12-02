@@ -5,6 +5,7 @@ import { BINDINGS, BUNDLE_TIERS, formatMoney, PAGE_RULES, PAPERS, SHIPPING, SIZE
 import { BookMockup } from '../components/BookMockup';
 import { CurlyArrow, IconArrowLeft, IconCheck, Sparkle, Starburst } from '../components/Doodles';
 import { Button, SketchFrame } from '../components/Kit';
+import { useAuth } from '../store/auth';
 import { useProjects } from '../store/projects';
 import { toast } from '../store/toast';
 import NotFound from './NotFound';
@@ -23,10 +24,12 @@ export default function TemplateDetail() {
   const navigate = useNavigate();
   const createProject = useProjects(s => s.createProject);
   const [busy, setBusy] = useState(false);
+  const requireAuth = useAuth(s => s.requireAuth);
 
   if (!tpl) return <NotFound />;
 
   const start = async () => {
+    if (!(await requireAuth())) return;
     setBusy(true);
     try {
       const id = await createProject(tpl.slug);

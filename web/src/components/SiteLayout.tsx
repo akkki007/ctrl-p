@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { useAuth } from '../store/auth';
 import { useCartCount } from '../store/cart';
 import { useToasts } from '../store/toast';
+import { AuthDialog } from './AuthDialog';
 import { IconCart, IconClose, IconMenu, Starburst } from './Doodles';
 import { Logo, Selectable } from './Kit';
 import './SiteLayout.css';
@@ -36,6 +38,8 @@ export function Toasts() {
 export function SiteHeader() {
   const count = useCartCount();
   const [open, setOpen] = useState(false);
+  const { user, checked, load, requireAuth } = useAuth();
+  useEffect(() => { load(); }, [load]);
 
   return (
     <header className="site-header">
@@ -53,6 +57,18 @@ export function SiteHeader() {
               <NavLink to={item.to} className={({ isActive }) => `site-nav__link ${isActive && !item.to.includes('#') ? 'is-active' : ''}`}>{item.label}</NavLink>
             </li>
           ))}
+          {checked && (
+            <li>
+              {user ? (
+                <NavLink to="/account" className={({ isActive }) => `site-nav__link ${isActive ? 'is-active' : ''}`} title={`Signed in as ${user.email}`}>
+                  <span className="site-nav__avatar" aria-hidden>{user.name.charAt(0).toUpperCase()}</span>
+                  Account
+                </NavLink>
+              ) : (
+                <button type="button" className="site-nav__link" onClick={() => void requireAuth()}>Log in</button>
+              )}
+            </li>
+          )}
           <li>
             <NavLink to="/cart" className={({ isActive }) => `site-nav__link site-nav__cart ${isActive ? 'is-active' : ''}`} aria-label={`Cart, ${count} items`}>
               <IconCart width={22} />
@@ -98,6 +114,7 @@ export default function SiteLayout() {
       </main>
       <SiteFooter />
       <Toasts />
+      <AuthDialog />
       <ScrollRestoration />
     </div>
   );

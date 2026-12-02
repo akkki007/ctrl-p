@@ -17,7 +17,7 @@ const pick = (slug: string) => COVERS.find(t => t.slug === slug)!;
 const TRUST = [
   'Cash on delivery',
   `Free shipping over ${formatMoney(SHIPPING.standard.freeOver)}`,
-  'No sign-up, autosaves as you go',
+  'Autosaves as you design',
 ];
 
 function useHeroCover() {

@@ -30,6 +30,7 @@ const router = createBrowserRouter([
       { path: 'templates/:slug', element: <TemplateDetail /> },
       { path: 'diaries', element: <MyDiaries /> },
       { path: 'cart', element: <Cart /> },
+      { path: 'account', lazy: lazyPage(() => import('./pages/Account')) },
       { path: 'checkout', lazy: lazyPage(() => import('./pages/Checkout')) },
       { path: 'order/:orderId', element: <OrderPlaced /> },
       { path: '*', element: <NotFound /> },

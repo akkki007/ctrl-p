@@ -7,6 +7,8 @@ import { bookPrice, cartTotals, SHIPPING, type ShippingKey } from '../../shared/
 import type { OrderRecord } from '../../shared/types.ts';
 import { shipByDate } from '../../shared/admin.ts';
 import { orderEvents } from './admin/store.ts';
+import { currentCustomer } from './customers/router.ts';
+import { customerOrders, users } from './customers/store.ts';
 import { orders } from './db.ts';
 import { itemDir } from './paths.ts';
 import { enqueueOrder } from './print/queue.ts';
@@ -95,6 +97,15 @@ ordersRouter.post('/orders', (req, res) => {
     tags: [],
   };
   orders.insert(order);
+  const account = currentCustomer(req);
+  if (account) {
+    customerOrders.assign(order.id, account.id);
+    // Remember the first address used, so the next checkout is already filled in.
+    if (!account.address) {
+      const { address1, address2, city, state, postalCode, country, phone } = order.customer;
+      users.updateProfile(account.id, account.name, account.phone || phone, { address1, address2, city, state, postalCode, country });
+    }
+  }
   orderEvents.record({
     orderId: order.id,
     type: 'created',

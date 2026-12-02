@@ -1,9 +1,12 @@
+import './env.ts';
 import express, { type ErrorRequestHandler } from 'express';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MulterError } from 'multer';
 import { adminRouter } from './admin/router.ts';
 import { purgeExpiredSessions } from './admin/auth.ts';
+import { customerRouter } from './customers/router.ts';
+import { sessions as customerSessions } from './customers/store.ts';
 import { ordersRouter, ValidationError } from './orders.ts';
 import { startPrintWorker } from './print/queue.ts';
 
@@ -17,6 +20,7 @@ app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.use('/api/admin', adminRouter);
+app.use('/api/auth', customerRouter);
 app.use('/api', ordersRouter);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 
@@ -36,6 +40,7 @@ app.use(onError);
 app.listen(PORT, () => {
   console.log(`theprintmemory API on http://localhost:${PORT}${serveWeb ? ' (serving web/dist)' : ''}`);
   startPrintWorker();
-  purgeExpiredSessions();
-  setInterval(purgeExpiredSessions, 60 * 60 * 1000).unref();
+  const purge = () => { purgeExpiredSessions(); customerSessions.purgeExpired(); };
+  purge();
+  setInterval(purge, 60 * 60 * 1000).unref();
 });

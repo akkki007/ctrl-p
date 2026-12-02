@@ -1,3 +1,4 @@
+import type { Address, Customer, CustomerOrder } from '@shared/account';
 import type { CreateOrderPayload, OrderRecord } from '@shared/types';
 
 export class ApiError extends Error {
@@ -25,6 +26,19 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 export type PublicOrder = Omit<OrderRecord, 'customer'> & { customer: { name: string; email: string; city: string; state: string; country: string } };
 
 export const api = {
+  me: () => request<{ user: Customer | null }>('/api/auth/me'),
+  signup: (body: { name: string; email: string; password: string }) =>
+    request<{ user: Customer }>('/api/auth/signup', { method: 'POST', body: JSON.stringify(body) }),
+  login: (body: { email: string; password: string }) =>
+    request<{ user: Customer }>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  logout: () => request<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
+  authConfig: () => request<{ googleClientId: string | null }>('/api/auth/config'),
+  googleLogin: (credential: string) => request<{ user: Customer }>('/api/auth/google', { method: 'POST', body: JSON.stringify({ credential }) }),
+  myOrders: () => request<{ orders: CustomerOrder[] }>('/api/auth/orders'),
+  saveProfile: (body: { name: string; phone: string; address: Address }) =>
+    request<{ user: Customer }>('/api/auth/profile', { method: 'PATCH', body: JSON.stringify(body) }),
+  changePassword: (body: { current: string; next: string }) =>
+    request<{ user: Customer }>('/api/auth/password', { method: 'POST', body: JSON.stringify(body) }),
   createOrder: (payload: CreateOrderPayload) =>
     request<{ order: PublicOrder; uploads: { index: number; expectedFiles: number; url: string }[] }>('/api/orders', { method: 'POST', body: JSON.stringify(payload) }),
   getOrder: (id: string) => request<{ order: PublicOrder }>(`/api/orders/${encodeURIComponent(id)}`),

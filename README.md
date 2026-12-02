@@ -137,6 +137,24 @@ If the ink check fails, the destination profile is wrong for that paper — that
 
 Phase 1 converts the JPEGs the browser already uploads, so: page text is raster at 300 ppi rather than vector (near-black text separates as a four-colour black, not 100% K), pages are compressed twice, and the bleed is mirrored rather than real artwork. Cover-wrap output (`coverMode: "split"`) is not built — it needs the printer's spine-width formula. See issue #1 for the phase 2 and 3 plans.
 
+## Customer accounts
+
+Designing a diary and placing an order need an account: **Start my diary** (and opening any draft) shows the log-in / sign-up popup first. Customers log in with email and password or with Google, and sessions last 30 days. `/account` lists their orders with progress and tracking, and holds their name, phone, delivery address (filled in at checkout) and password.
+
+Orders are tied to the account that was logged in when they were placed, never matched by email. Drafts and photos still live only in the browser they were made in. There is no password reset or email verification yet.
+
+### Google sign-in
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an **OAuth client ID** of type *Web application*.
+2. Under **Authorized JavaScript origins**, add every address the site is opened on, for example `http://localhost:5173` and your live domain. No redirect URI is needed.
+3. Put the ID in `.env` at the project root (or your host's environment settings), then restart the server:
+
+```bash
+GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
+```
+
+Until it is set, the popup shows a placeholder button in development and no Google button in production. The first time someone uses Google on an email that already has a password account, the two are joined and the old password is removed, because sign-up never verified who owned that address.
+
 ## Admin dashboard
 
 `/admin` is the internal dashboard: incoming orders, each diary's pages, production status, shipping, notes and exports. It is a separate lazy-loaded bundle, is never linked from the storefront, and marks itself `noindex`.
