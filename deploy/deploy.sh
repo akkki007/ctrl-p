@@ -27,7 +27,7 @@ sudo test -f /etc/theprintmemory.env || { sudo install -m 640 -o root -g tpm /de
 sudo install -m 644 $NEW/deploy/theprintmemory.service /etc/systemd/system/theprintmemory.service
 # Keep the domain certbot already set up; only fill it in on first install or when given.
 SITE=/etc/nginx/sites-available/theprintmemory
-if [ ! -f $SITE ] || { [ "$DOMAIN" != "_" ] && ! grep -qs "ssl_certificate" $SITE; }; then
+if ! sudo grep -qs "proxy_pass" $SITE || { [ "$DOMAIN" != "_" ] && ! grep -qs "ssl_certificate" $SITE; }; then
   sudo sed "s/__DOMAIN__/$DOMAIN/" $NEW/deploy/nginx.conf | sudo tee $SITE >/dev/null
 fi
 sudo ln -sf $SITE /etc/nginx/sites-enabled/theprintmemory
