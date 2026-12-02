@@ -232,8 +232,10 @@ Production kanban and batching, job sheets, reprints, the customers section, pay
 
 ## Hosting
 
-The live site is https://theprintmemory.akkki.tech, on one EC2 server in Mumbai
-(ap-south-1) behind nginx with a Let's Encrypt certificate that renews itself.
+The live site is https://theprintmemory.com (www.theprintmemory.com and
+theprintmemory.akkki.tech redirect to it), on one EC2 server in Mumbai (ap-south-1)
+behind nginx with a Let's Encrypt certificate that renews itself. DNS: an A record
+for `@` at GoDaddy, pointing at the server's Elastic IP 13.203.4.33.
 
 - **Automatic:** every push to `main` runs `.github/workflows/deploy.yml`. It builds
   the site and, if that works, deploys it with `deploy/deploy.sh`, then checks the
@@ -242,6 +244,9 @@ The live site is https://theprintmemory.akkki.tech, on one EC2 server in Mumbai
   (`~/.ssh/theprintmemory-key.pem`). Only committed code is sent.
 - **Settings** such as `GOOGLE_CLIENT_ID` and `SUPPORT_EMAIL` go in
   `/etc/theprintmemory.env` on the server, then `sudo systemctl restart theprintmemory`.
+- **New server:** the first deploy serves plain HTTP; then run
+  `sudo certbot certonly --nginx --cert-name theprintmemory.com -d theprintmemory.com -d www.theprintmemory.com -d theprintmemory.akkki.tech`
+  and deploy again to switch to `deploy/nginx/site.conf`.
 - **Data** (accounts, orders, uploaded pages) is in `/var/lib/theprintmemory` on the
   server. Deploys never touch it; the previous release is kept in
   `/srv/theprintmemory/app.prev`.

@@ -1,5 +1,5 @@
 # Builds every push to main and, if it builds, puts it live on the EC2 server
-# (https://theprintmemory.akkki.tech) with deploy/deploy.sh.
+# (https://theprintmemory.com) with deploy/deploy.sh.
 #
 # Set up once, outside this file:
 #   secret   AWS_DEPLOY_ROLE_ARN  IAM role this workflow signs in as (GitHub OIDC,
@@ -70,7 +70,7 @@ jobs:
       - name: Check the live site
         run: |
           for i in $(seq 1 10); do
-            curl -fsS https://theprintmemory.akkki.tech/api/health && exit 0
+            curl -fsS https://theprintmemory.com/api/health && exit 0
             sleep 3
           done
           exit 1
