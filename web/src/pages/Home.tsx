@@ -34,7 +34,7 @@ function useHeroCover() {
 const FEATURED = ['agra', 'france', 'japan', 'jaipur', 'usa', 'mexico'];
 
 const STEPS = [
-  { icon: IconBook, color: '', title: 'Pick a cover', text: `${COVERS.length} hand-illustrated destination covers, or a blank notebook you design yourself.`, link: '/templates', cta: 'Browse covers' },
+  { icon: IconBook, color: '', title: 'Pick a cover', text: `${COVERS.length} hand-illustrated covers — destinations, weddings and engagements — or a blank notebook you design yourself.`, link: '/templates', cta: 'Browse covers' },
   { icon: IconPhotos, color: 'badge-icon--lilac', title: 'Drop your photos', text: 'Upload straight from your camera roll. We keep full quality for print and a light copy for editing.', link: '/templates', cta: 'Start uploading' },
   { icon: IconWand, color: 'badge-icon--coral', title: 'Make every page yours', text: 'Collage layouts, polaroid & film frames, stickers, doodles and 17 fonts — or auto-fill in one click.', link: '/templates', cta: 'Open the editor' },
   { icon: IconTruck, color: 'badge-icon--sky', title: 'Hold it forever', text: 'Flip through a live preview, choose size & paper, and we print, bind and deliver to your door.', link: '/#timeline', cta: 'See delivery times' },
@@ -257,7 +257,7 @@ export default function Home() {
         <div className="cta">
           <Starburst className="cta__burst spin-slow" />
           <h2>Let’s start your first diary</h2>
-          <p>Choose a destination cover, and you’ll be dropping photos onto pages in under a minute.</p>
+          <p>Choose a cover, and you’ll be dropping photos onto pages in under a minute.</p>
           <LinkButton to="/templates" size="lg" lines>Pick a cover</LinkButton>
         </div>
       </section>

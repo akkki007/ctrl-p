@@ -62,7 +62,7 @@ server/        Express 5 + node:sqlite
   src/admin/     Admin API: auth & roles, order queries, status machine, print downloads
   src/print/     Print-ready CMYK PDF pipeline: queue, colour conversion, PDF/X writer, prepress checks
   src/email/     Customer email templates and the pluggable transport
-covers/        Source generators: 10 country covers (node covers/build.js) and 20 India city covers (covers/india).
+covers/        Source generators: 10 country covers (node covers/build.js) 20 India city covers (covers/india), and Malaysia plus wedding & engagement covers (covers/occasions).
                The site art is exported from Figma, so these generators may not match it
 ```
 

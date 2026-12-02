@@ -54,6 +54,12 @@ const COVER_FONTS: Record<string, string> = {
   Righteous: 'Righteous',
   'Sansita Swashed': 'Sansita+Swashed:wght@800',
   Rakkas: 'Rakkas',
+  'Lilita One': 'Lilita+One',
+  Amita: 'Amita:wght@700',
+  Arima: 'Arima:wght@700',
+  'Great Vibes': 'Great+Vibes',
+  Tillana: 'Tillana:wght@800',
+  'Lily Script One': 'Lily+Script+One',
 };
 
 export const isCoverFont = (family: string) => family in COVER_FONTS;

@@ -1,0 +1,38 @@
+[
+ {
+  "id": "01",
+  "slug": "shaadi",
+  "name": "Shaadi",
+  "bg": "#A3162F"
+ },
+ {
+  "id": "02",
+  "slug": "kalyanam",
+  "name": "Kalyanam",
+  "bg": "#B0124F"
+ },
+ {
+  "id": "03",
+  "slug": "our-wedding",
+  "name": "Our Wedding",
+  "bg": "#DCE5D3"
+ },
+ {
+  "id": "04",
+  "slug": "sagaai",
+  "name": "Sagaai",
+  "bg": "#0B6466"
+ },
+ {
+  "id": "05",
+  "slug": "engaged",
+  "name": "Engaged",
+  "bg": "#1B2246"
+ },
+ {
+  "id": "06",
+  "slug": "malaysia",
+  "name": "Malaysia",
+  "bg": "#2AAFBE"
+ }
+]

@@ -126,7 +126,7 @@ export default function TemplateDetail() {
 
       {others.length > 0 && (
         <section className="detail__more">
-          <h2><Sparkle width={26} /> More destinations</h2>
+          <h2><Sparkle width={26} /> {tpl.region === 'Occasions' ? 'More occasions' : 'More destinations'}</h2>
           <div className="detail__more-grid">
             {others.map(t => (
               <SketchFrame key={t.slug} className="detail__mini" shadow={false}>

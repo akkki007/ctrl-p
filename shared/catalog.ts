@@ -1,7 +1,7 @@
 // Template catalogue shared by the web app and the API.
 // Cover art lives in web/public/covers (rendered from /covers at 3x).
 
-export type Region = 'India' | 'Europe' | 'Asia' | 'Americas' | 'Blank';
+export type Region = 'India' | 'Europe' | 'Asia' | 'Americas' | 'Occasions' | 'Blank';
 
 export interface Palette {
   /** Page paper colour used for inner pages. */
@@ -14,7 +14,7 @@ export interface Palette {
 
 export interface Template {
   slug: string;
-  /** Name shown to customers: a country, or a city for the India covers. */
+  /** Name shown to customers: a country, a city (India covers) or an occasion. */
   country: string;
   region: Region;
   capital?: string;
@@ -269,6 +269,55 @@ export const TEMPLATES: Template[] = [
     keywords: ['Charminar', 'Golconda Fort', 'Laad Bazaar'],
     displayFont: 'Rakkas', coverColor: '#0B6A57',
     palette: { paper: '#FFF8E6', ink: '#0B5A4A', accent: '#CC2168', accent2: '#F9C0D2' }, hasCoverArt: true,
+  },
+  {
+    slug: 'malaysia', country: 'Malaysia', region: 'Asia', capital: 'Kuala Lumpur', greeting: 'selamat datang!',
+    tagline: 'twin towers & tropical blooms',
+    description: 'The Petronas Twin Towers and KL Tower over the rainforest, with hibiscus flowers, a rhinoceros hornbill and a batik border.',
+    keywords: ['Kuala Lumpur', 'KL', 'Petronas Towers', 'KL Tower', 'Hornbill'],
+    displayFont: 'Lilita One', coverColor: '#2AAFBE',
+    palette: { paper: '#F4FBFA', ink: '#14305E', accent: '#D8263A', accent2: '#FFD36B' }, hasCoverArt: true,
+  },
+  // ——— Occasions: weddings & engagements ———
+  {
+    slug: 'shaadi', country: 'Shaadi', region: 'Occasions', greeting: 'शुभ विवाह',
+    tagline: 'marigolds, mandap & pheras',
+    description: 'A marigold-draped mandap with the sacred fire, saat matki and a rangoli floor — for every ritual, from haldi to vidaai.',
+    keywords: ['Wedding', 'Indian wedding', 'Hindu wedding', 'Mandap', 'Shubh Vivah', 'Marriage'],
+    displayFont: 'Amita', coverColor: '#A3162F',
+    palette: { paper: '#FFF6EA', ink: '#7A0E22', accent: '#D9382C', accent2: '#FFC861' }, hasCoverArt: true,
+  },
+  {
+    slug: 'kalyanam', country: 'Kalyanam', region: 'Occasions', greeting: 'திருமணம்', titleSize: 100,
+    tagline: 'jasmine, banana leaves & silk',
+    description: 'Two interlinked jasmine-and-rose garlands between banana trees, above a kolam and a Kanjivaram silk border.',
+    keywords: ['Wedding', 'South Indian wedding', 'Tamil wedding', 'Thirumanam', 'Kalyanam', 'Marriage'],
+    displayFont: 'Arima', coverColor: '#B0124F',
+    palette: { paper: '#FFF7EC', ink: '#860A3A', accent: '#C8112F', accent2: '#FFD37A' }, hasCoverArt: true,
+  },
+  {
+    slug: 'our-wedding', country: 'Our Wedding', region: 'Occasions', greeting: 'happily ever after', greetingSize: 100,
+    tagline: 'roses, bells & a white chapel',
+    description: 'A little white chapel seen through a garden arch of roses and eucalyptus, with wedding bells and a pair of doves.',
+    keywords: ['Wedding', 'Church wedding', 'White wedding', 'Christian wedding', 'Marriage'],
+    displayFont: 'Great Vibes', coverColor: '#DCE5D3',
+    palette: { paper: '#FBFCF7', ink: '#2F4A3A', accent: '#C2566A', accent2: '#F4C7C0' }, hasCoverArt: true,
+  },
+  {
+    slug: 'sagaai', country: 'Sagaai', region: 'Occasions', greeting: "it's official!", titleSize: 100,
+    tagline: 'rings, roses & a golden thaal',
+    description: 'The ring-ceremony thaal — two ring boxes, a diya, kumkum and mithai — under jaali arches and strings of lights.',
+    keywords: ['Engagement', 'Ring ceremony', 'Sagai', 'Roka', 'Mangni'],
+    displayFont: 'Tillana', coverColor: '#0B6466',
+    palette: { paper: '#F4FBF8', ink: '#074748', accent: '#D93D6E', accent2: '#FFD36B' }, hasCoverArt: true,
+  },
+  {
+    slug: 'engaged', country: 'Engaged', region: 'Occasions', greeting: 'we said yes!',
+    tagline: 'fairy lights & a starry yes',
+    description: 'A proposal under a tree full of fairy lights, with lanterns, rose petals and a big full moon.',
+    keywords: ['Engagement', 'Proposal', 'Marry me', 'Couple'],
+    displayFont: 'Lily Script One', coverColor: '#1B2246',
+    palette: { paper: '#F8F6FF', ink: '#1B2246', accent: '#E04A7A', accent2: '#BFC8F2' }, hasCoverArt: true,
   },
   {
     slug: 'blank', country: 'Start from scratch', region: 'Blank', capital: 'Anywhere', greeting: 'hello, adventure!',

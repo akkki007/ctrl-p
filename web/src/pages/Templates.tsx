@@ -7,7 +7,7 @@ import { IconArrowUpRight, IconPlus, LoopArrowDown, SunFace } from '../component
 import { DoodleHeading, SketchFrame } from '../components/Kit';
 import './Templates.css';
 
-const FILTERS: (Region | 'All')[] = ['All', 'India', 'Europe', 'Asia', 'Americas'];
+const FILTERS: (Region | 'All')[] = ['All', 'India', 'Occasions', 'Europe', 'Asia', 'Americas'];
 
 export default function Templates() {
   const [params, setParams] = useSearchParams();
@@ -27,7 +27,7 @@ export default function Templates() {
         <div>
           <DoodleHeading as="h1">Choose your cover</DoodleHeading>
           <p className="shop__lede">
-            Every diary starts with a hand-illustrated destination cover. Pick one, and it opens in the editor with pages ready for your photos.
+            Every diary starts with a hand-illustrated cover — a destination, a wedding or an engagement. Pick one, and it opens in the editor with pages ready for your photos.
             All diaries start at <strong>{formatMoney(SIZES.medium.base)}</strong> for 24 pages.
           </p>
         </div>
@@ -47,7 +47,7 @@ export default function Templates() {
         </div>
         <label className="shop__search">
           <span className="visually-hidden">Search destinations</span>
-          <input className="input" type="search" placeholder="Search a place or landmark…" value={query} onChange={e => setQuery(e.target.value)} />
+          <input className="input" type="search" placeholder="Search a place or occasion…" value={query} onChange={e => setQuery(e.target.value)} />
         </label>
       </div>
 
