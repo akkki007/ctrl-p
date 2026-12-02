@@ -5,7 +5,7 @@ import type Konva from 'konva';
 import { SIZES, type SizeKey } from '@shared/pricing';
 import { PAGE_H, PAGE_W, type DiaryPage, type DiaryProject } from '@shared/types';
 import { BackgroundNode, ElementNode, type RenderVariant } from '../editor/render/nodes';
-import { loadEditorFonts } from './fonts';
+import { loadFonts } from './fonts';
 import { loadPhotoImage, loadUrlImage } from './imageCache';
 
 export interface RenderOptions {
@@ -19,7 +19,7 @@ export interface RenderOptions {
 export const printPixelRatio = (size: SizeKey) => Math.min(3, Math.max(2, (SIZES[size].inches[0] * 300) / PAGE_W));
 
 async function preload(page: DiaryPage, variant: RenderVariant) {
-  const jobs: Promise<unknown>[] = [loadEditorFonts()];
+  const jobs: Promise<unknown>[] = [loadFonts(page.elements.flatMap(el => (el.type === 'text' ? [el.fontFamily] : [])))];
   if (page.background.image) {
     jobs.push(loadUrlImage(variant === 'original' ? page.background.image.print : page.background.image.preview));
   }

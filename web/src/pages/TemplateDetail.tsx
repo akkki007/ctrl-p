@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { coverUrls, getTemplate, TEMPLATES } from '@shared/catalog';
+import { coverUrls, COVERS, getTemplate } from '@shared/catalog';
 import { BINDINGS, BUNDLE_TIERS, formatMoney, PAGE_RULES, PAPERS, SHIPPING, SIZES } from '@shared/pricing';
 import { BookMockup } from '../components/BookMockup';
 import { CurlyArrow, IconArrowLeft, IconCheck, Sparkle, Starburst } from '../components/Doodles';
@@ -37,7 +37,10 @@ export default function TemplateDetail() {
     }
   };
 
-  const others = TEMPLATES.filter(t => t.hasCoverArt && t.slug !== tpl.slug).slice(0, 4);
+  // Suggest the next covers from the same region, looping round, then the rest.
+  const i = COVERS.indexOf(tpl);
+  const rest = [...COVERS.slice(i + 1), ...COVERS.slice(0, Math.max(i, 0))];
+  const others = [...rest.filter(t => t.region === tpl.region), ...rest.filter(t => t.region !== tpl.region)].slice(0, 4);
 
   return (
     <div className="detail wrap">
@@ -61,7 +64,7 @@ export default function TemplateDetail() {
         </div>
 
         <div className="detail__info">
-          <p className="mono detail__eyebrow">{tpl.region === 'Blank' ? 'Design your own' : `${tpl.region} collection`}</p>
+          <p className="mono detail__eyebrow">{tpl.region === 'Blank' ? 'Design your own' : `${tpl.region} collection${tpl.state && tpl.state !== tpl.country ? ` · ${tpl.state}` : ''}`}</p>
           <h1 className="detail__title"><span className="hl">{tpl.country}</span> diary</h1>
           <p className="detail__desc">{tpl.description}</p>
 

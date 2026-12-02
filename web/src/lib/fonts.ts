@@ -29,6 +29,64 @@ export const EDITOR_FONTS: EditorFont[] = [
   { family: 'Courier Prime', label: 'Courier Prime', query: 'Courier+Prime:ital,wght@0,400;0,700;1,400', category: 'mono', bold: true, italic: true },
 ];
 
+/**
+ * Title fonts that match a single cover. Each one loads only for diaries that use it,
+ * so adding covers doesn't slow the editor down for everyone.
+ */
+const COVER_FONTS: Record<string, string> = {
+  'Elsie Swash Caps': 'Elsie+Swash+Caps:wght@900',
+  'Rozha One': 'Rozha+One',
+  'Bowlby One': 'Bowlby+One',
+  'Yatra One': 'Yatra+One',
+  Limelight: 'Limelight',
+  'Berkshire Swash': 'Berkshire+Swash',
+  Chango: 'Chango',
+  Mogra: 'Mogra',
+  Sail: 'Sail',
+  'Dela Gothic One': 'Dela+Gothic+One',
+  Ribeye: 'Ribeye',
+  'Kumar One': 'Kumar+One',
+  Caprasimo: 'Caprasimo',
+  'Oleo Script Swash Caps': 'Oleo+Script+Swash+Caps:wght@700',
+  Ultra: 'Ultra',
+  'Yeseva One': 'Yeseva+One',
+  Galada: 'Galada',
+  Righteous: 'Righteous',
+  'Sansita Swashed': 'Sansita+Swashed:wght@800',
+  Rakkas: 'Rakkas',
+};
+
+export const isCoverFont = (family: string) => family in COVER_FONTS;
+
+const coverFontLoads = new Map<string, Promise<void>>();
+
+function loadCoverFont(family: string): Promise<void> {
+  const query = COVER_FONTS[family];
+  if (!query) return Promise.resolve();
+  let load = coverFontLoads.get(family);
+  if (!load) {
+    load = new Promise<void>(resolve => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = `https://fonts.googleapis.com/css2?family=${query}&display=block`;
+      // Forget a failed or slow load so the next render (e.g. the print files) tries again.
+      const giveUp = () => { coverFontLoads.delete(family); resolve(); };
+      const timer = setTimeout(giveUp, 4000);
+      link.onload = () => {
+        document.fonts.load(`40px "${family}"`).then(() => { clearTimeout(timer); resolve(); }, () => { clearTimeout(timer); giveUp(); });
+      };
+      link.onerror = () => { clearTimeout(timer); link.remove(); giveUp(); };
+      document.head.appendChild(link);
+    });
+    coverFontLoads.set(family, load);
+  }
+  return load;
+}
+
+/** Loads the editor fonts, plus any cover fonts among `families`. */
+export const loadFonts = (families: string[]): Promise<unknown> =>
+  Promise.all([loadEditorFonts(), ...families.map(loadCoverFont)]);
+
 let injected: Promise<void> | null = null;
 
 /** Injects the editor font stylesheet once and waits for faces to be usable (max ~4s). */
@@ -54,12 +112,13 @@ export function loadEditorFonts(): Promise<void> {
   return injected;
 }
 
-export function useEditorFonts() {
-  const [ready, setReady] = useState(false);
+/** True once the editor fonts and the diary's own title font are ready to draw. */
+export function useEditorFonts(displayFont: string) {
+  const [readyFor, setReadyFor] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    loadEditorFonts().then(() => alive && setReady(true));
+    loadFonts([displayFont]).then(() => alive && setReadyFor(displayFont));
     return () => { alive = false; };
-  }, []);
-  return ready;
+  }, [displayFont]);
+  return readyFor === displayFont;
 }

@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { coverUrls, TEMPLATES, type Region } from '@shared/catalog';
+import { coverUrls, COVERS, type Region } from '@shared/catalog';
 import { formatMoney, SIZES } from '@shared/pricing';
 import { BookMockup } from '../components/BookMockup';
 import { IconArrowUpRight, IconPlus, LoopArrowDown, SunFace } from '../components/Doodles';
 import { DoodleHeading, SketchFrame } from '../components/Kit';
 import './Templates.css';
 
-const FILTERS: (Region | 'All')[] = ['All', 'Europe', 'Asia', 'Americas'];
+const FILTERS: (Region | 'All')[] = ['All', 'India', 'Europe', 'Asia', 'Americas'];
 
 export default function Templates() {
   const [params, setParams] = useSearchParams();
@@ -16,9 +16,9 @@ export default function Templates() {
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return TEMPLATES.filter(t => t.hasCoverArt)
+    return COVERS
       .filter(t => region === 'All' || t.region === region)
-      .filter(t => !q || [t.country, t.capital, t.tagline, t.region].some(s => s.toLowerCase().includes(q)));
+      .filter(t => !q || [t.country, t.capital, t.state, t.tagline, t.region, ...(t.keywords ?? [])].some(s => s?.toLowerCase().includes(q)));
   }, [region, query]);
 
   return (
@@ -47,7 +47,7 @@ export default function Templates() {
         </div>
         <label className="shop__search">
           <span className="visually-hidden">Search destinations</span>
-          <input className="input" type="search" placeholder="Search a country or city…" value={query} onChange={e => setQuery(e.target.value)} />
+          <input className="input" type="search" placeholder="Search a place or landmark…" value={query} onChange={e => setQuery(e.target.value)} />
         </label>
       </div>
 

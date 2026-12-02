@@ -71,18 +71,34 @@ export function applyLayoutToPage(page: DiaryPage, layout: Layout, tpl: Template
 
 const STARTER_SEQUENCE = ['polaroid', 'duo-stack', 'trio-hero', 'journal', 'quad', 'scatter', 'duo-overlap', 'mosaic', 'film', 'circles', 'trio-column', 'stamps', 'postcard', 'arches', 'six', 'duo-side', 'single'];
 
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map(i => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+/** The diary's ink, or white when that reads better on the cover colour. */
+const inkOnCover = (tpl: Template) => (contrast(tpl.palette.ink, tpl.coverColor) >= contrast('#FFFFFF', tpl.coverColor) ? tpl.palette.ink : '#FFFFFF');
+
 function titlePage(tpl: Template): DiaryPage {
   const { ink, accent } = tpl.palette;
   const year = new Date().getFullYear();
   return {
     id: uid(), kind: 'inner', background: paperBackground(tpl, 'dots'),
     elements: [
-      makeText({ x: 80, y: 250, width: 740, text: tpl.greeting, fontFamily: 'Caveat Brush', fontSize: 110, fill: accent, rotation: -4 }),
-      makeText({ x: 80, y: 420, width: 740, text: tpl.slug === 'blank' ? 'Our Travel Diary' : `${tpl.country} ${year}`, fontFamily: tpl.displayFont, fontSize: 104, fill: ink, lineHeight: 1.05 }),
+      makeText({ x: 80, y: 250, width: 740, text: tpl.greeting, fontFamily: 'Caveat Brush', fontSize: tpl.greetingSize ?? 110, fill: accent, rotation: -4 }),
+      makeText({ x: 80, y: 420, width: 740, text: tpl.slug === 'blank' ? 'Our Travel Diary' : `${tpl.country} ${year}`, fontFamily: tpl.displayFont, fontSize: tpl.titleSize ?? 104, fill: ink, lineHeight: 1.05 }),
       makeShape('line', { x: 300, y: 610, width: 300, height: 20, stroke: ink, strokeWidth: 5 }),
       makeText({ x: 80, y: 680, width: 740, text: 'THE PEOPLE · THE PLACES · THE STORIES', fontFamily: 'Courier Prime', fontStyle: 'bold', fontSize: 26, letterSpacing: 4, fill: ink }),
       makePhoto({ x: 250, y: 780, width: 400, height: 320, frame: 'tape', rotation: 3 }),
-      makeSticker('plane', { x: 640, y: 150, width: 170, height: 170, rotation: 8, ink }),
+      makeSticker('plane', { x: 670, y: 40, width: 170, height: 170, rotation: 8, ink }),
     ],
   };
 }
@@ -112,8 +128,8 @@ export function buildProject(tpl: Template): DiaryProject {
   const back: DiaryPage = {
     id: uid(), kind: 'back', background: { color: tpl.coverColor, pattern: 'plain', patternColor: tpl.palette.ink, image: null },
     elements: [
-      makeSticker('sparkle', { x: 415, y: 930, width: 70, height: 70, tint: tpl.slug === 'spain' || tpl.slug === 'mexico' ? '#FFFFFF' : tpl.palette.ink }),
-      makeText({ x: 150, y: 1020, width: 600, text: 'made with everpages', fontFamily: 'Courier Prime', fontStyle: 'bold', fontSize: 22, letterSpacing: 3, fill: tpl.slug === 'spain' || tpl.slug === 'mexico' ? '#FFFFFF' : tpl.palette.ink }),
+      makeSticker('sparkle', { x: 415, y: 930, width: 70, height: 70, tint: inkOnCover(tpl) }),
+      makeText({ x: 150, y: 1020, width: 600, text: 'made with everpages', fontFamily: 'Courier Prime', fontStyle: 'bold', fontSize: 22, letterSpacing: 3, fill: inkOnCover(tpl) }),
     ],
   };
 

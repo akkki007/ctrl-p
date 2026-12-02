@@ -1,7 +1,7 @@
 import { getTemplate } from '@shared/catalog';
 import type { DiaryElement, PhotoElement, ShapeElement, StickerElement, TextElement } from '@shared/types';
 import { IconCopy, IconDown, IconLock, IconTrash, IconUnlock, IconUp, IconWarning } from '../components/Doodles';
-import { EDITOR_FONTS } from '../lib/fonts';
+import { EDITOR_FONTS, isCoverFont } from '../lib/fonts';
 import { useCurrentPage, useProjects, useSelectedElement } from '../store/projects';
 import { toast } from '../store/toast';
 import { IconButton, Section, Segmented, Slider, Swatches } from './controls';
@@ -82,7 +82,7 @@ function PhotoInspector({ el }: { el: PhotoElement }) {
   );
 }
 
-function TextInspector({ el, colors }: { el: TextElement; colors: string[] }) {
+function TextInspector({ el, colors, displayFont }: { el: TextElement; colors: string[]; displayFont: string }) {
   const update = useUpdate(el);
   const font = EDITOR_FONTS.find(f => f.family === el.fontFamily);
   const bold = el.fontStyle.includes('bold'), italic = el.fontStyle.includes('italic');
@@ -94,6 +94,7 @@ function TextInspector({ el, colors }: { el: TextElement; colors: string[] }) {
       </Section>
       <Section title="Font">
         <select className="select select--sm" value={el.fontFamily} onChange={e => update<TextElement>({ fontFamily: e.target.value, fontStyle: 'normal' })} style={{ fontFamily: `"${el.fontFamily}"` }} aria-label="Font">
+          {isCoverFont(displayFont) && <option value={displayFont} style={{ fontFamily: `"${displayFont}"` }}>{displayFont} (cover font)</option>}
           {EDITOR_FONTS.map(f => <option key={f.family} value={f.family} style={{ fontFamily: `"${f.family}"` }}>{f.label}</option>)}
         </select>
         <div className="ed-toolbar">
@@ -199,7 +200,7 @@ export default function Inspector() {
       <div className="inspector__body">
         {!el && <PageInspector />}
         {el?.type === 'photo' && <PhotoInspector el={el} />}
-        {el?.type === 'text' && <TextInspector el={el} colors={colors} />}
+        {el?.type === 'text' && <TextInspector el={el} colors={colors} displayFont={tpl.displayFont} />}
         {el?.type === 'shape' && <ShapeInspector el={el} colors={colors} />}
         {el?.type === 'sticker' && <StickerInspector el={el} colors={colors} />}
         {el && <Arrange el={el} />}

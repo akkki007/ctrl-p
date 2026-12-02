@@ -94,7 +94,8 @@ export function Marquee({ items }: { items: string[] }) {
   );
   return (
     <div className="marquee">
-      <div className="marquee__track">
+      {/* Scale the loop with its length so the scroll speed stays the same. */}
+      <div className="marquee__track" style={{ animationDuration: `${items.length * 3.8}s` }}>
         {group(false)}
         {group(true)}
       </div>

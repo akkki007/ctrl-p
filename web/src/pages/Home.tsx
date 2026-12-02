@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { coverUrls, TEMPLATES } from '@shared/catalog';
+import { coverUrls, COVERS } from '@shared/catalog';
 import { formatMoney, PAGE_RULES, SIZES } from '@shared/pricing';
 import { BookMockup } from '../components/BookMockup';
 import {
@@ -8,10 +8,10 @@ import {
 import { DoodleHeading, LinkButton, Marquee, Selectable, SketchFrame, useReveal } from '../components/Kit';
 import './Home.css';
 
-const FEATURED = ['france', 'japan', 'usa', 'mexico'];
+const FEATURED = ['agra', 'france', 'japan', 'jaipur', 'usa', 'mexico'];
 
 const STEPS = [
-  { icon: IconBook, color: '', title: 'Pick a cover', text: 'Ten hand-illustrated destination covers, or a blank notebook you design yourself.', link: '/templates', cta: 'Browse covers' },
+  { icon: IconBook, color: '', title: 'Pick a cover', text: `${COVERS.length} hand-illustrated destination covers, or a blank notebook you design yourself.`, link: '/templates', cta: 'Browse covers' },
   { icon: IconPhotos, color: 'badge-icon--lilac', title: 'Drop your photos', text: 'Upload straight from your camera roll. We keep full quality for print and a light copy for editing.', link: '/templates', cta: 'Start uploading' },
   { icon: IconWand, color: 'badge-icon--coral', title: 'Make every page yours', text: 'Collage layouts, polaroid & film frames, stickers, doodles and 17 fonts — or auto-fill in one click.', link: '/templates', cta: 'Open the editor' },
   { icon: IconTruck, color: 'badge-icon--sky', title: 'Hold it forever', text: 'Flip through a live preview, choose size & paper, and we print, bind and deliver to your door.', link: '/#timeline', cta: 'See delivery times' },
@@ -77,7 +77,7 @@ export default function Home() {
         </div>
       </section>
 
-      <Marquee items={TEMPLATES.filter(t => t.hasCoverArt).map(t => t.country)} />
+      <Marquee items={COVERS.map(t => t.country)} />
 
       {/* ——— How it works ——— */}
       <section id="how" className="how wrap">
@@ -90,7 +90,7 @@ export default function Home() {
         </div>
         <div className="how__grid reveal">
           <div className="how__stats">
-            <div className="how__stat"><strong>10</strong><span>hand-illustrated covers</span></div>
+            <div className="how__stat"><strong>{COVERS.length}</strong><span>hand-illustrated covers</span></div>
             <div className="how__stat"><strong>17</strong><span>collage layouts & 11 frames</span></div>
             <div className="how__stat"><strong>1</strong><span>click to auto-fill every page</span></div>
           </div>
@@ -128,7 +128,7 @@ export default function Home() {
         </h2>
         <div className="destinations__grid">
           {FEATURED.map(slug => {
-            const t = TEMPLATES.find(x => x.slug === slug)!;
+            const t = COVERS.find(x => x.slug === slug)!;
             return (
               <SketchFrame key={slug} className="dest-card reveal">
                 <Link to={`/templates/${slug}`} className="dest-card__link">
@@ -148,7 +148,7 @@ export default function Home() {
           })}
         </div>
         <div className="destinations__more reveal">
-          <LinkButton to="/templates" variant="yellow" size="lg">View all 10 covers</LinkButton>
+          <LinkButton to="/templates" variant="yellow" size="lg">View all {COVERS.length} covers</LinkButton>
           <Cursor className="destinations__cursor" color="var(--white)" />
         </div>
       </section>

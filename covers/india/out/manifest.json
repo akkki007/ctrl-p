@@ -1,0 +1,122 @@
+[
+ {
+  "id": "01",
+  "slug": "agra",
+  "name": "Agra",
+  "bg": "#B4452C"
+ },
+ {
+  "id": "02",
+  "slug": "jaipur",
+  "name": "Jaipur",
+  "bg": "#BFE6DD"
+ },
+ {
+  "id": "03",
+  "slug": "delhi",
+  "name": "Delhi",
+  "bg": "#F9BE2E"
+ },
+ {
+  "id": "04",
+  "slug": "varanasi",
+  "name": "Varanasi",
+  "bg": "#1D1B4C"
+ },
+ {
+  "id": "05",
+  "slug": "mumbai",
+  "name": "Mumbai",
+  "bg": "#F26B4E"
+ },
+ {
+  "id": "06",
+  "slug": "udaipur",
+  "name": "Udaipur",
+  "bg": "#B93A32"
+ },
+ {
+  "id": "07",
+  "slug": "north-goa",
+  "name": "North Goa",
+  "bg": "#F5447A"
+ },
+ {
+  "id": "08",
+  "slug": "amritsar",
+  "name": "Amritsar",
+  "bg": "#152C6B"
+ },
+ {
+  "id": "09",
+  "slug": "srinagar",
+  "name": "Srinagar",
+  "bg": "#E3F0EE"
+ },
+ {
+  "id": "10",
+  "slug": "leh",
+  "name": "Leh, Ladakh",
+  "bg": "#2A93D5"
+ },
+ {
+  "id": "11",
+  "slug": "jaisalmer",
+  "name": "Jaisalmer",
+  "bg": "#FFD05A"
+ },
+ {
+  "id": "12",
+  "slug": "jodhpur",
+  "name": "Jodhpur",
+  "bg": "#FF9445"
+ },
+ {
+  "id": "13",
+  "slug": "munnar",
+  "name": "Munnar",
+  "bg": "#F9EFC7"
+ },
+ {
+  "id": "14",
+  "slug": "alappuzha",
+  "name": "Alappuzha",
+  "bg": "#0D5C52"
+ },
+ {
+  "id": "15",
+  "slug": "hampi",
+  "name": "Hampi",
+  "bg": "#86D0C5"
+ },
+ {
+  "id": "16",
+  "slug": "mysuru",
+  "name": "Mysuru",
+  "bg": "#2C0F3F"
+ },
+ {
+  "id": "17",
+  "slug": "kolkata",
+  "name": "Kolkata",
+  "bg": "#FFF4DD"
+ },
+ {
+  "id": "18",
+  "slug": "manali",
+  "name": "Manali",
+  "bg": "#BFE6F4"
+ },
+ {
+  "id": "19",
+  "slug": "darjeeling",
+  "name": "Darjeeling",
+  "bg": "#F9D3CF"
+ },
+ {
+  "id": "20",
+  "slug": "hyderabad",
+  "name": "Hyderabad",
+  "bg": "#0B6A57"
+ }
+]

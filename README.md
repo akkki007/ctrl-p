@@ -39,7 +39,7 @@ npm start            # http://localhost:8787  (set PORT to change)
 - **Layouts:** 17 collage layouts (grids, mosaic, polaroid pile, film strip, stamp album, journal, arches, postcard…).
 - **Frames:** polaroid (with caption), border, rounded, circle, arch, heart, stamp, film, washi tape, pop shadow, plus photo filters.
 - **Crop:** zoom and pan inside any frame.
-- **Text:** 17 fonts; presets derived from the cover’s palette; double-click to edit on the page.
+- **Text:** 17 fonts, plus the matching title font on India covers; presets derived from the cover’s palette; double-click to edit on the page.
 - **Stickers & shapes:** 22 hand-drawn stickers and 10 shapes, recolourable.
 - **Paper:** colours plus grid, dots, notebook and kraft patterns; apply to all pages.
 - **Pages:** thumbnail strip, drag to reorder, add two at a time (24–120), duplicate, delete.
@@ -62,7 +62,8 @@ server/        Express 5 + node:sqlite
   src/admin/     Admin API: auth & roles, order queries, status machine, print downloads
   src/print/     Print-ready CMYK PDF pipeline: queue, colour conversion, PDF/X writer, prepress checks
   src/email/     Customer email templates and the pluggable transport
-covers/        Source generator for the 10 illustrated covers (node covers/build.js)
+covers/        Source generators: 10 country covers (node covers/build.js) and 20 India city covers (covers/india).
+               The site art is exported from Figma, so these generators may not match it
 ```
 
 ## Where to change things
@@ -70,7 +71,7 @@ covers/        Source generator for the 10 illustrated covers (node covers/build
 | To change… | Edit |
 |---|---|
 | Prices, sizes, bindings, paper, shipping, bundle tiers, promo codes, currency | `shared/pricing.ts` — the server recomputes every total from this file |
-| Templates (name, palette, greeting, fonts) | `shared/catalog.ts`; add art to `web/public/covers/<slug>{-sm.webp,.webp,-print.jpg}` |
+| Templates (name, palette, greeting, fonts) | `shared/catalog.ts`; add art to `web/public/covers/<slug>{-sm.webp,.webp,-print.jpg}`. When replacing existing art, also raise `COVER_ART_VERSION`. A title font that isn’t in the editor’s font list also needs an entry in `COVER_FONTS` (`web/src/lib/fonts.ts`) |
 | Collage layouts / stickers | `web/src/editor/layouts.ts`, `web/src/editor/stickers.ts` |
 | Brand colours, fonts, UI kit | `web/src/styles/base.css`, `web/src/styles/kit.css` |
 | Payment methods | `ACCEPTED_PAYMENT_METHODS` in `shared/pricing.ts` (cash on delivery only). Online payment also needs a gateway with server-side webhook confirmation and a choice in `Checkout.tsx` |

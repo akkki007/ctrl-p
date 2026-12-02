@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { getTemplate } from '@shared/catalog';
 import {
   IconArrowRight, IconEye, IconFrame, IconLayout, IconMinus, IconPaint, IconPhotos, IconPlus, IconRedo, IconSticker, IconText, IconUndo,
 } from '../../components/Doodles';
@@ -90,7 +91,8 @@ function Toolbar() {
 }
 
 export default function Design() {
-  const fontsReady = useEditorFonts();
+  const slug = useProjects(s => s.project?.templateSlug ?? 'blank');
+  const fontsReady = useEditorFonts((getTemplate(slug) ?? getTemplate('blank')!).displayFont);
   const { tab, panelOpen, setTab, togglePanel } = useEditorUi();
   useShortcuts();
   // On small screens the tool panel is a bottom sheet, so start with it closed.
@@ -112,7 +114,8 @@ export default function Design() {
         {fontsReady ? <EditorCanvas /> : <div className="create__state"><span className="loader" aria-label="Loading fonts" /></div>}
       </main>
       <Inspector />
-      <PageStrip />
+      {/* Remount once fonts arrive: canvas thumbnails don't redraw themselves. */}
+      <PageStrip key={fontsReady ? 'ready' : 'loading'} />
     </div>
   );
 }
