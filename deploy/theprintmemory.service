@@ -1,0 +1,31 @@
+# systemd service for the app on the server. Installed by deploy/deploy.sh.
+[Unit]
+Description=theprintmemory web app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=tpm
+Group=tpm
+WorkingDirectory=/srv/theprintmemory/app/server
+# Settings (GOOGLE_CLIENT_ID, SUPPORT_EMAIL, ...) live here, outside the code folder.
+EnvironmentFile=/etc/theprintmemory.env
+Environment=NODE_ENV=production PORT=8787 HOST=127.0.0.1 TRUST_PROXY=loopback THEPRINTMEMORY_DATA_DIR=/var/lib/theprintmemory
+ExecStart=/srv/theprintmemory/app/node_modules/.bin/tsx src/index.ts --prod
+Restart=always
+RestartSec=3
+
+# The app can only write to its data folder and its own /tmp.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/var/lib/theprintmemory
+
+[Install]
+WantedBy=multi-user.target
