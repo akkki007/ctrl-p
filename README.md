@@ -34,9 +34,10 @@ npm start            # http://localhost:8787  (set PORT to change)
 
 ### Editor
 
-- **Photos:** drag onto frames or drop files straight from the desktop. “Fill empty frames” or “Rebuild all pages” arranges photos automatically. Rebuilt pages get frames made from their photos’ shapes, so auto-fill crops about 10% of a photo at most (circle, arch, heart and locked frames on the covers and first page keep their shape, so they can crop more). “Fill empty frames” never resizes frames.
+- **Photos:** drag onto frames or drop files straight from the desktop.
+- **Auto-fill** (“Arrange for me”, “Rebuild all pages”, “Fill empty frames”) only ever changes **pages 2 → last**: the front cover, page 1 (behind the cover) and the back cover are left exactly as they are. It uses only the five layouts below, keeps photos in trip order, and picks how many go on each page from the number and shapes of the photos (landscapes into strips and heroes, portraits into full pages and tall pairs, with a few full-page singles). With fewer photos than pages, the leftover pages get an empty full-page frame and the dialog says how many photos to add.
 - **Photo formats:** JPG, PNG, WebP and HEIC. If the browser can’t open HEIC, photos are converted on the customer’s device (`web/src/lib/heic.ts`), one at a time, keeping their date and Display P3 colours (as sRGB).
-- **Layouts:** 17 collage layouts (grids, mosaic, polaroid pile, film strip, stamp album, journal, arches, postcard…).
+- **Layouts:** Full page (one photo edge to edge), Hero + 2, Three strips, Polaroid trio and Duo tall. The multi-photo layouts sit on a softly blurred copy of the page's largest photo, so no paper shows anywhere (switchable per page under Paper → Photo background).
 - **Frames:** polaroid (with caption), border, rounded, circle, arch, heart, stamp, film, washi tape, pop shadow, plus photo filters.
 - **Crop:** zoom and pan inside any frame.
 - **Text:** 17 fonts, plus the matching title font on India covers; presets derived from the cover’s palette; double-click to edit on the page.
@@ -139,9 +140,18 @@ Phase 1 converts the JPEGs the browser already uploads, so: page text is raster 
 
 ## Customer accounts
 
-Designing a diary and placing an order need an account: **Start my diary** (and opening any draft) shows the log-in / sign-up popup first. Customers log in with email and password or with Google, and sessions last 30 days. `/account` lists their orders with progress and tracking, and holds their name, phone, delivery address (filled in at checkout) and password.
+Designing a diary and placing an order need an account: **Start my diary** (and opening any draft) shows the log-in / sign-up popup first, and the API refuses orders, page uploads and order views from anyone but the account that placed the order. Customers log in with Google, or with email and password; sessions last 30 days. `/account` lists their orders with progress and tracking links, and holds their name, phone, delivery address and password.
 
-Orders are tied to the account that was logged in when they were placed, never matched by email. Drafts and photos still live only in the browser they were made in. There is no password reset or email verification yet.
+- **Email verification:** signing up emails a 6-digit code; the account is only created once it is entered. Accounts made before codes existed confirm their email once, at their next log-in.
+- **Forgot password:** “Forgot password?” emails a 6-digit code, then the customer picks a new password. Every other device is signed out.
+- Codes last 10 minutes, allow 5 tries, and only their hash is stored. A new code can be requested once a minute, at most 6 an hour per address.
+- **Delivery address:** “Use my current location” fills the address from the browser's location (Google geocoding with `GOOGLE_MAPS_API_KEY`, otherwise OpenStreetMap); a 6-digit PIN code fills the city and state from India Post's directory; state, city and country fields suggest values as you type.
+
+Orders are tied to the account that was logged in when they were placed, never matched by email. Drafts and photos still live only in the browser they were made in.
+
+### Email (Gmail app password)
+
+Codes and order emails go out over SMTP once `SMTP_HOST`, `SMTP_USER` and `SMTP_PASS` are set (see `.env.example`). With Gmail: turn on 2-Step Verification for the sending account, create an app password at https://myaccount.google.com/apppasswords and paste it as `SMTP_PASS`. Until then every email is written to `server/data/emails/` instead, and the admin overview warns that customers are not receiving mail.
 
 ### Google sign-in
 
@@ -153,7 +163,7 @@ Orders are tied to the account that was logged in when they were placed, never m
 GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
 ```
 
-Until it is set, the popup shows a placeholder button in development and no Google button in production. The first time someone uses Google on an email that already has a password account, the two are joined and the old password is removed, because sign-up never verified who owned that address.
+Until it is set, the popup shows a placeholder button in development and no Google button in production. The first time someone uses Google on an email that already has a password account, the two are joined. A verified account keeps its password; an old unverified one loses it, because nobody proved who owned that address.
 
 ## Admin dashboard
 
@@ -206,15 +216,20 @@ The machine lives in `shared/admin.ts` and is the single source of truth: the AP
 
 ### Emails
 
-There is no email provider wired up yet. The default transport renders each message and writes it to `server/data/emails/`, and logs an `email_sent` event on the order — so the shipped mail is fully built and addressed today, and ops can read exactly what the customer would receive. Point `setEmailTransport()` in `server/src/email/index.ts` at a real provider when you pick one.
+Emails go out by SMTP (see [Email (Gmail app password)](#email-gmail-app-password)); without SMTP settings they are written to `server/data/emails/`. Every send, or failure, is logged as an `email_sent` event on the order.
 
-Tracking links come from `COURIER_TRACKING_URLS`, a JSON object of carrier to URL template:
+- **Order received** — sent automatically once all of an order's pages have uploaded.
+- **On its way** — sent when the order is marked shipped, with the carrier, tracking number and tracking link; sent again (optionally) when tracking details are corrected.
+- **Delivered / cancelled** — sent on those status changes. Any of them can be resent from the order page.
 
-```bash
-COURIER_TRACKING_URLS='{"Bluedart":"https://bluedart.example/track?awb={awb}"}'
-BUSINESS_NAME="theprintmemory"
-SUPPORT_EMAIL=support@example.com
-```
+### Shipping, COD and print files
+
+- **Mark shipped** asks for the courier (Delhivery, Blue Dart, Ekart, Shiprocket, DTDC, India Post, Xpressbees, Shadowfax, or any name typed in) and the AWB, previews the customer's tracking link, and emails them. **Edit tracking** fixes a mistyped number afterwards.
+- **Mark COD collected** records the cash once the order has shipped.
+- An order can't move to **Ready to print** until every diary's CMYK PDF is ready. A failed PDF shows its reason (for example a missing ICC profile or the ink limit); fix it and press **Regenerate**. Jobs that failed only because no ICC profile was set up retry by themselves once one is.
+- The overview warns about anything still unconfigured: email, ICC profile, Google sign-in.
+
+Tracking links for Delhivery, Blue Dart, Ekart and Shiprocket are built in; add or change others with `COURIER_TRACKING_URLS`, a JSON object of carrier to URL template (`{awb}` = tracking number).
 
 ### Not in this phase
 
@@ -223,7 +238,7 @@ Production kanban and batching, job sheets, reprints, the customers section, pay
 ## Before going live
 
 - Orders are cash on delivery only. Before accepting online payments, connect a gateway (e.g. Razorpay or Stripe) with webhook verification.
-- Wire up an email provider — see [Emails](#emails); today they are written to disk, not sent.
+- Fill in the settings in `.env.example` (on the server: `/etc/theprintmemory.env`), above all SMTP, `GOOGLE_CLIENT_ID` and `PRINT_ICC_PROFILE`; the admin overview lists anything missing.
 - Have the printer sign off the output spec (ICC profile, bleed, ink limit, PDF/X flavour) and approve a physical test print of a Medium and a Large diary.
 - Customer accounts / cloud drafts if people should continue on another device.
 - Replace the example promo code, contact email and brand name placeholders.
@@ -242,8 +257,10 @@ for `@` at GoDaddy, pointing at the server's Elastic IP 13.203.4.33.
   live site responds. Watch it under the repository's Actions tab.
 - **By hand:** `deploy/deploy.sh` ships the current commit using your SSH key
   (`~/.ssh/theprintmemory-key.pem`). Only committed code is sent.
-- **Settings** such as `GOOGLE_CLIENT_ID` and `SUPPORT_EMAIL` go in
-  `/etc/theprintmemory.env` on the server, then `sudo systemctl restart theprintmemory`.
+- **Settings** — every variable is listed and explained in `.env.example`. Locally they
+  go in `.env`; on the server in `/etc/theprintmemory.env`, then
+  `sudo systemctl restart theprintmemory`. The ICC profile file must sit where the
+  service can read it, e.g. `/var/lib/theprintmemory/profiles/`.
 - **New server:** the first deploy serves plain HTTP; then run
   `sudo certbot certonly --nginx --cert-name theprintmemory.com -d theprintmemory.com -d www.theprintmemory.com -d theprintmemory.akkki.tech`
   and deploy again to switch to `deploy/nginx/site.conf`.

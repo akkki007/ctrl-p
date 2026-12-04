@@ -4,6 +4,7 @@
 
 import { Router, type Request, type Response } from 'express';
 import { createReadStream, existsSync, statSync } from 'node:fs';
+import { courierTrackingUrl, COURIERS } from '../../../shared/admin.ts';
 import path from 'node:path';
 import {
   ORDER_STATUSES,
@@ -18,7 +19,8 @@ import {
 import { SIZES, formatMoney } from '../../../shared/pricing.ts';
 import type { OrderRecord, OrderStatus, PaymentStatus } from '../../../shared/types.ts';
 import { orders, printFiles } from '../db.ts';
-import { sendEmail, addressLines, emailTransportName } from '../email/index.ts';
+import { sendEmail, addressLines, emailTransportName, emailDelivers, courierOverrides } from '../email/index.ts';
+import { printConfig } from '../print/config.ts';
 import { pagesDir, printDir } from '../paths.ts';
 import { enqueuePrintJob } from '../print/queue.ts';
 import {
@@ -92,7 +94,27 @@ adminRouter.get('/stats', (req, res) => {
     printJobs: printFiles.countsByStatus(),
     activity: orderEvents.recent(20),
     emailTransport: emailTransportName(),
+    setup: setupStatus(),
   });
+});
+
+/** What still needs configuring before orders can flow end to end. Shown on the overview. */
+function setupStatus() {
+  const cfg = printConfig();
+  return {
+    emailDelivers: emailDelivers(),
+    iccConfigured: Boolean(cfg.iccProfile),
+    iccFound: Boolean(cfg.iccProfile && existsSync(cfg.iccProfile)),
+    iccProfileName: cfg.iccProfileName,
+    googleSignIn: Boolean(process.env.GOOGLE_CLIENT_ID?.trim()),
+  };
+}
+
+/** Couriers for the "mark shipped" form, with the tracking link each one produces. */
+adminRouter.get('/couriers', (_req, res) => {
+  const overrides = courierOverrides();
+  const names = [...new Set([...COURIERS.map(c => c.name), ...Object.keys(overrides)])];
+  res.json({ couriers: names.map(name => ({ name, trackingUrl: courierTrackingUrl(name, '{awb}', overrides)?.replace(encodeURIComponent('{awb}'), '{awb}') ?? null })) });
 });
 
 // --- orders list -----------------------------------------------------------
@@ -235,6 +257,8 @@ adminRouter.get('/orders/:id', (req, res) => {
       late: isLate(order.shipBy, order.status),
       nextStatus: nextStatus(order.status, order.holdFrom),
       shippingLabel: addressLines(order),
+      printFilesReady: printFilesReady(order),
+      trackingUrl: order.carrier && order.trackingNumber ? courierTrackingUrl(order.carrier, order.trackingNumber, courierOverrides()) : null,
     },
     items,
     notes: orderNotes.listForOrder(order.id),
@@ -258,6 +282,7 @@ adminRouter.patch('/orders/:id/status', requirePermission('orders.status'), asyn
     carrier: order.carrier,
     trackingNumber: order.trackingNumber,
     reason: note,
+    printFilesReady: printFilesReady(order),
   });
   if (!verdict.ok) return res.status(409).json({ error: verdict.reason });
 
@@ -321,6 +346,39 @@ adminRouter.post('/orders/:id/shipment', requirePermission('orders.ship'), async
 
   const email = await notify(order, 'order_shipped', req);
   res.json({ order, email: email && { to: email.to, subject: email.subject } });
+});
+
+/** Corrects the carrier or tracking number after shipping, and can re-send the shipped email. */
+adminRouter.patch('/orders/:id/shipment', requirePermission('orders.ship'), async (req, res) => {
+  const order = findOrder(req, res);
+  if (!order) return;
+  if (!['shipped', 'delivered'].includes(order.status)) return res.status(409).json({ error: 'Only a shipped order has tracking details to correct' });
+  const carrier = str(req.body?.carrier, 80);
+  const trackingNumber = str(req.body?.trackingNumber, 80);
+  if (!carrier || !trackingNumber) return res.status(422).json({ error: 'Carrier and tracking number are both required' });
+
+  const before = { carrier: order.carrier, trackingNumber: order.trackingNumber };
+  order.carrier = carrier;
+  order.trackingNumber = trackingNumber;
+  orders.update(order);
+  orderEvents.record({ orderId: order.id, type: 'shipment_created', ...actor(req), note: `Tracking corrected: ${carrier} · ${trackingNumber}`, data: { before, after: { carrier, trackingNumber } } });
+  const email = req.body?.notify ? await notify(order, 'order_shipped', req) : null;
+  res.json({ order, email: email && { to: email.to, subject: email.subject } });
+});
+
+/** Records that the courier collected the cash for a COD order. */
+adminRouter.post('/orders/:id/payment', requirePermission('orders.status'), (req, res) => {
+  const order = findOrder(req, res);
+  if (!order) return;
+  if (req.body?.to !== 'cod_collected') return res.status(400).json({ error: 'Unknown payment change' });
+  if (order.paymentStatus !== 'cod') return res.status(409).json({ error: 'This is not an unpaid cash-on-delivery order' });
+  if (!['shipped', 'delivered'].includes(order.status)) return res.status(409).json({ error: 'Cash is collected on delivery — mark the order shipped first' });
+
+  const from = order.paymentStatus;
+  order.paymentStatus = 'cod_collected';
+  orders.update(order);
+  orderEvents.record({ orderId: order.id, type: 'payment_changed', ...actor(req), note: 'Cash on delivery collected', data: { from, to: order.paymentStatus } });
+  res.json({ order });
 });
 
 adminRouter.patch('/orders/:id/address', requirePermission('orders.address'), (req, res) => {
@@ -449,6 +507,11 @@ adminRouter.get('/orders/:id/items/:index/pages/:page', requirePermission('order
 });
 
 // --- helpers ---------------------------------------------------------------
+
+/** True when every diary in the order has a checked CMYK PDF waiting. */
+function printFilesReady(order: OrderRecord) {
+  return order.items.every((_, index) => printFiles.get(order.id, index, 'cmyk_pdf')?.status === 'ready');
+}
 
 async function notify(order: OrderRecord, template: Parameters<typeof sendEmail>[0], req: Request) {
   try {

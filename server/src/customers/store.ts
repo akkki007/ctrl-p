@@ -15,6 +15,7 @@ type UserRow = {
   google_sub: string | null;
   phone: string | null;
   address: string | null;
+  email_verified_at: string | null;
 };
 
 const toCustomer = (r: UserRow): Customer => ({
@@ -30,7 +31,8 @@ const toCustomer = (r: UserRow): Customer => ({
 const byEmail = db.prepare('SELECT * FROM users WHERE email = ?');
 const byId = db.prepare('SELECT * FROM users WHERE id = ?');
 const byGoogle = db.prepare('SELECT * FROM users WHERE google_sub = ?');
-const insert = db.prepare('INSERT INTO users (id, name, email, password_hash, google_sub, created_at) VALUES (?, ?, ?, ?, ?, ?)');
+const insert = db.prepare('INSERT INTO users (id, name, email, password_hash, google_sub, created_at, email_verified_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+const verify = db.prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?');
 const fail = db.prepare(`UPDATE users SET
   locked_until = CASE WHEN failed_attempts + 1 >= ? THEN ? ELSE NULL END,
   failed_attempts = CASE WHEN failed_attempts + 1 >= ? THEN 0 ELSE failed_attempts + 1 END
@@ -38,7 +40,8 @@ const fail = db.prepare(`UPDATE users SET
 const clear = db.prepare('UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE id = ?');
 const profile = db.prepare('UPDATE users SET name = ?, phone = ?, address = ? WHERE id = ?');
 const password = db.prepare('UPDATE users SET password_hash = ?, failed_attempts = 0, locked_until = NULL WHERE id = ?');
-const linkGoogle = db.prepare("UPDATE users SET google_sub = ?, password_hash = '', failed_attempts = 0, locked_until = NULL WHERE id = ?");
+const linkGoogle = db.prepare("UPDATE users SET google_sub = ?, password_hash = '', failed_attempts = 0, locked_until = NULL, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?");
+const linkGoogleKeep = db.prepare('UPDATE users SET google_sub = ? WHERE id = ?');
 
 export const users = {
   /** Includes the hash and lockout state — for the auth routes only. */
@@ -52,19 +55,29 @@ export const users = {
     const row = users.rawById(id);
     return row ? toCustomer(row) : null;
   },
+  /** New accounts are created only once their email is proven, by a code or by Google. */
   create(name: string, email: string, passwordHash: string, googleSub: string | null = null): Customer {
     const id = randomUUID();
-    insert.run(id, name, email, passwordHash, googleSub, new Date().toISOString());
+    const now = new Date().toISOString();
+    insert.run(id, name, email, passwordHash, googleSub, now, now);
     return users.get(id)!;
   },
+  isVerified: (row: UserRow) => Boolean(row.email_verified_at),
+  markVerified: (id: string) => void verify.run(new Date().toISOString(), id),
   /**
-   * Attaches Google to an existing email account. Sign-up never proved the address
-   * belonged to whoever chose the password, and Google just has, so the old
-   * password and every open session are dropped.
+   * Attaches Google to an existing email account. If the address was never proven
+   * (an account from before email codes), whoever chose that password may not own
+   * it, so the password and every open session are dropped. A verified account
+   * keeps its password: both ways in belong to the same person.
    */
   linkGoogle(id: string, sub: string): Customer {
-    linkGoogle.run(sub, id);
-    sessions.destroyAll(id);
+    const row = users.rawById(id);
+    if (row?.email_verified_at) {
+      linkGoogleKeep.run(sub, id);
+    } else {
+      linkGoogle.run(sub, new Date().toISOString(), id);
+      sessions.destroyAll(id);
+    }
     return users.get(id)!;
   },
   /** Counts a wrong password; reaching `max` locks the account until `until` and restarts the count. */
@@ -96,9 +109,12 @@ export const sessions = {
 
 const orderAssign = db.prepare('UPDATE orders SET user_id = ? WHERE id = ?');
 const orderList = db.prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 50');
+const orderOwner = db.prepare('SELECT user_id FROM orders WHERE id = ?');
 
 export const customerOrders = {
   assign: (orderId: string, userId: string) => void orderAssign.run(userId, orderId),
+  /** The account that placed an order, or null for orders from before accounts existed. */
+  ownerOf: (orderId: string) => ((orderOwner.get(orderId) as { user_id: string | null } | undefined)?.user_id ?? null),
   // Matched on the account, never on the email typed at checkout: emails are not verified.
   list(userId: string): CustomerOrder[] {
     return (orderList.all(userId) as OrderRow[]).map(toOrderRecord).map(o => ({

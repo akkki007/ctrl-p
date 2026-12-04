@@ -6,7 +6,9 @@ import path from 'node:path';
 import { bookPrice, cartTotals, SHIPPING, type ShippingKey } from '../../shared/pricing.ts';
 import type { OrderRecord } from '../../shared/types.ts';
 import { shipByDate } from '../../shared/admin.ts';
+import { csrfGuard } from './admin/auth.ts';
 import { orderEvents } from './admin/store.ts';
+import { sendEmail, emailTransportName } from './email/index.ts';
 import { currentCustomer } from './customers/router.ts';
 import { customerOrders, users } from './customers/store.ts';
 import { orders } from './db.ts';
@@ -56,7 +58,18 @@ const findOrder = (req: Request) => {
   return ORDER_ID.test(id) ? orders.get(id) : null;
 };
 
+/** The order, only if the signed-in customer placed it. Anyone else gets the same "not found". */
+function ownOrder(req: Request) {
+  const order = findOrder(req);
+  const account = currentCustomer(req);
+  if (!order || !account || customerOrders.ownerOf(order.id) !== account.id) return null;
+  return order;
+}
+
 export const ordersRouter = Router();
+
+// Orders are placed with the session cookie, so other sites must not be able to post them.
+ordersRouter.use(csrfGuard);
 
 ordersRouter.post('/quote', (req, res) => {
   const items = Array.isArray(req.body?.items) ? req.body.items : [];
@@ -70,6 +83,10 @@ ordersRouter.post('/quote', (req, res) => {
 });
 
 ordersRouter.post('/orders', (req, res) => {
+  // Orders always belong to an account: that is what lets only the customer upload
+  // pages to it, see it, and find it later under "My orders".
+  const account = currentCustomer(req);
+  if (!account) return res.status(401).json({ error: 'Please log in to place your order' });
   const payload = parseOrderPayload(req.body);
   const totals = cartTotals(payload.items, payload.shipping, payload.promoCode);
   const createdAt = new Date().toISOString();
@@ -97,14 +114,11 @@ ordersRouter.post('/orders', (req, res) => {
     tags: [],
   };
   orders.insert(order);
-  const account = currentCustomer(req);
-  if (account) {
-    customerOrders.assign(order.id, account.id);
-    // Remember the first address used, so the next checkout is already filled in.
-    if (!account.address) {
-      const { address1, address2, city, state, postalCode, country, phone } = order.customer;
-      users.updateProfile(account.id, account.name, account.phone || phone, { address1, address2, city, state, postalCode, country });
-    }
+  customerOrders.assign(order.id, account.id);
+  // Remember the first address used, so the next checkout is already filled in.
+  if (!account.address) {
+    const { address1, address2, city, state, postalCode, country, phone } = order.customer;
+    users.updateProfile(account.id, account.name, account.phone || phone, { address1, address2, city, state, postalCode, country });
   }
   orderEvents.record({
     orderId: order.id,
@@ -122,7 +136,7 @@ ordersRouter.post('/orders', (req, res) => {
 });
 
 ordersRouter.post('/orders/:id/items/:index/files', (req, res, next) => {
-  const order = findOrder(req);
+  const order = ownOrder(req);
   const index = Number(req.params.index);
   if (!order) return res.status(404).json({ error: 'Order not found' });
   if (!Number.isInteger(index) || !order.items[index]) return res.status(404).json({ error: 'Item not found' });
@@ -156,7 +170,18 @@ ordersRouter.post('/orders/:id/items/:index/files', (req, res, next) => {
     });
     // Queue the print PDFs once every diary has arrived. Generation is
     // asynchronous by design: this response must not wait minutes for it.
-    if (complete) enqueueOrder(order);
+    if (complete) {
+      enqueueOrder(order);
+      // The order is only really placed once its pages are here, so confirm it now.
+      sendEmail('order_received', order).then(
+        email => orderEvents.record({ orderId: order.id, type: 'email_sent', actorType: 'system', note: email.subject, data: { to: email.to, template: 'order_received', transport: emailTransportName() } }),
+        err => {
+          const message = err instanceof Error ? err.message : String(err);
+          console.error(`[email] ${order.id} order_received failed: ${message}`);
+          orderEvents.record({ orderId: order.id, type: 'email_sent', actorType: 'system', note: `Failed to send order_received: ${message}` });
+        },
+      );
+    }
     res.json({ order: publicView(order) });
   });
 });
@@ -165,7 +190,8 @@ ordersRouter.post('/orders/:id/items/:index/files', (req, res, next) => {
 // verified webhook; never let the browser mark an order as paid.
 
 ordersRouter.get('/orders/:id', (req, res) => {
-  const order = findOrder(req);
+  res.set('Cache-Control', 'no-store');
+  const order = ownOrder(req);
   if (!order) return res.status(404).json({ error: 'Order not found' });
   res.json({ order: publicView(order) });
 });

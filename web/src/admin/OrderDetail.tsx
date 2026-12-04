@@ -36,7 +36,7 @@ export default function OrderDetail() {
 
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<{ to: OrderStatus; reason: boolean } | null>(null);
-  const [shipping, setShipping] = useState(false);
+  const [shipping, setShipping] = useState<'new' | 'edit' | null>(null);
   const [gallery, setGallery] = useState<{ item: AdminItem; page: number } | null>(null);
   // An optimistic status change paints `override` over the detail it was based
   // on. Once the refetch returns a new object the base no longer matches and the
@@ -95,18 +95,20 @@ export default function OrderDetail() {
       role: user.role,
       paymentStatus: order.paymentStatus,
       holdFrom: order.holdFrom,
-      carrier: order.carrier,
-      trackingNumber: order.trackingNumber,
-      // The dialog collects the reason; assume one so the preview is about the
-      // transition itself, not the empty field.
+      // The ship dialog collects the carrier and tracking number, and the reason
+      // dialog the reason; assume them here so the check is about the transition
+      // itself, not fields the next dialog is about to ask for.
+      carrier: to === 'shipped' ? 'pending' : order.carrier,
+      trackingNumber: to === 'shipped' ? 'pending' : order.trackingNumber,
       reason: REASON_REQUIRED.includes(to) ? 'pending' : undefined,
+      printFilesReady: order.printFilesReady,
     });
     if (!verdict.ok) {
       toast(verdict.reason ?? 'That change is not allowed', 'error');
       return;
     }
     if (to === 'shipped') {
-      setShipping(true);
+      setShipping('new');
       return;
     }
     if (REASON_REQUIRED.includes(to)) {
@@ -167,6 +169,12 @@ export default function OrderDetail() {
         <div className="notice notice--bad">
           <strong>Cancelled</strong>
           {order.cancelReason ? ` — ${order.cancelReason}` : ''} on {formatDate(order.cancelledAt)}
+        </div>
+      )}
+
+      {order.status === 'received' && !order.printFilesReady && (
+        <div className="notice notice--warn">
+          <strong>Waiting for the CMYK print PDFs.</strong> The order can move to “ready to print” once every diary’s PDF shows “ready” below.
         </div>
       )}
 
@@ -275,7 +283,16 @@ export default function OrderDetail() {
             )}
           </Panel>
 
-          <Panel title="Shipping">
+          <Panel
+            title="Shipping"
+            action={
+              order.trackingNumber && allows('orders.ship') && ['shipped', 'delivered'].includes(order.status) ? (
+                <button type="button" className="btn btn--sm btn--ghost" onClick={() => setShipping('edit')}>
+                  Edit tracking
+                </button>
+              ) : undefined
+            }
+          >
             {order.trackingNumber ? (
               <dl className="kv">
                 <dt>Carrier</dt>
@@ -283,6 +300,14 @@ export default function OrderDetail() {
                 <dt>Tracking</dt>
                 <dd className="mono">
                   {order.trackingNumber} <CopyButton value={order.trackingNumber} />
+                  {order.trackingUrl && (
+                    <>
+                      {' '}
+                      <a href={order.trackingUrl} target="_blank" rel="noreferrer">
+                        Track ↗
+                      </a>
+                    </>
+                  )}
                 </dd>
                 <dt>Shipped</dt>
                 <dd>{formatDateTime(order.shippedAt)}</dd>
@@ -320,6 +345,27 @@ export default function OrderDetail() {
               <dd className="total">{formatMoney(order.totals.total)}</dd>
             </dl>
             <p className="muted small">Paid by {order.paymentMethod === 'cod' ? 'cash on delivery' : 'card / online'}</p>
+            {order.paymentStatus === 'cod' && ['shipped', 'delivered'].includes(order.status) && allows('orders.status') && (
+              <button
+                type="button"
+                className="btn btn--sm"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    await adminApi.codCollected(id);
+                    toast('Marked cash collected');
+                    load();
+                  } catch (err) {
+                    onError(err, 'Could not record the payment');
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Mark COD collected
+              </button>
+            )}
           </Panel>
 
           <Tags orderId={order.id} tags={order.tags} editable={allows('orders.annotate')} onSaved={load} />
@@ -360,10 +406,12 @@ export default function OrderDetail() {
       {shipping && (
         <ShipDialog
           orderId={order.id}
+          mode={shipping}
+          current={{ carrier: order.carrier ?? '', trackingNumber: order.trackingNumber ?? '' }}
           busy={busy}
-          onClose={() => setShipping(false)}
+          onClose={() => setShipping(null)}
           onShipped={() => {
-            setShipping(false);
+            setShipping(null);
             load();
           }}
         />
@@ -526,29 +574,76 @@ function Lightbox({ orderId, item, page, onClose, onPage }: { orderId: string; i
   );
 }
 
-function ShipDialog({ orderId, busy, onClose, onShipped }: { orderId: string; busy: boolean; onClose: () => void; onShipped: () => void }) {
+function ShipDialog({
+  orderId,
+  mode,
+  current,
+  busy,
+  onClose,
+  onShipped,
+}: {
+  orderId: string;
+  mode: 'new' | 'edit';
+  current: { carrier: string; trackingNumber: string };
+  busy: boolean;
+  onClose: () => void;
+  onShipped: () => void;
+}) {
   const onError = useApiErrorHandler();
-  const [carrier, setCarrier] = useState('');
-  const [tracking, setTracking] = useState('');
+  const [couriers, setCouriers] = useState<{ name: string; trackingUrl: string | null }[]>([]);
+  const [carrier, setCarrier] = useState(current.carrier);
+  const [tracking, setTracking] = useState(current.trackingNumber);
+  const [notify, setNotify] = useState(true);
   const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    adminApi.couriers().then(r => setCouriers(r.couriers), () => setCouriers([]));
+  }, []);
+
+  const known = couriers.find(c => c.name.toLowerCase() === carrier.trim().toLowerCase());
+  const preview = known?.trackingUrl && tracking.trim() ? known.trackingUrl.replace('{awb}', encodeURIComponent(tracking.trim())) : null;
 
   return (
     <ConfirmDialog
-      title="Mark shipped"
+      title={mode === 'new' ? 'Mark shipped' : 'Correct tracking details'}
       body={
         <>
           <label className="field">
             <span>Carrier</span>
-            <input value={carrier} onChange={e => setCarrier(e.target.value)} placeholder="Bluedart, Delhivery…" required />
+            <input list="courier-list" value={carrier} onChange={e => setCarrier(e.target.value)} placeholder="Choose or type a courier" required />
+            <datalist id="courier-list">
+              {couriers.map(c => (
+                <option key={c.name} value={c.name} />
+              ))}
+            </datalist>
           </label>
           <label className="field">
             <span>Tracking number (AWB)</span>
-            <input value={tracking} onChange={e => setTracking(e.target.value)} required className="mono" />
+            <input value={tracking} onChange={e => setTracking(e.target.value.trim())} required className="mono" autoComplete="off" />
           </label>
-          <p className="muted small">This emails the customer a tracking link.</p>
+          {carrier.trim() && tracking.trim() && (
+            <p className="muted small">
+              {preview ? (
+                <>
+                  The customer gets this tracking link:{' '}
+                  <a href={preview} target="_blank" rel="noreferrer">
+                    check it ↗
+                  </a>
+                </>
+              ) : (
+                'This courier has no tracking link we can build, so the email gives the courier name and number.'
+              )}
+            </p>
+          )}
+          {mode === 'edit' && (
+            <label className="check">
+              <input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} /> Email the customer the corrected details
+            </label>
+          )}
+          {mode === 'new' && <p className="muted small">This emails the customer that their diary is on its way.</p>}
         </>
       }
-      confirmLabel="Mark shipped & email"
+      confirmLabel={mode === 'new' ? 'Mark shipped & email' : 'Save tracking'}
       busy={busy || sending}
       onConfirm={async () => {
         if (!carrier.trim() || !tracking.trim()) {
@@ -557,11 +652,16 @@ function ShipDialog({ orderId, busy, onClose, onShipped }: { orderId: string; bu
         }
         setSending(true);
         try {
-          const result = await adminApi.ship(orderId, carrier.trim(), tracking.trim());
-          toast(result.email ? `Shipped — emailed ${result.email.to}` : 'Shipped, but the email failed');
+          if (mode === 'new') {
+            const result = await adminApi.ship(orderId, carrier.trim(), tracking.trim());
+            toast(result.email ? `Shipped — emailed ${result.email.to}` : 'Shipped, but the email failed');
+          } else {
+            const result = await adminApi.updateShipment(orderId, carrier.trim(), tracking.trim(), notify);
+            toast(notify ? (result.email ? `Saved — emailed ${result.email.to}` : 'Saved, but the email failed') : 'Tracking saved');
+          }
           onShipped();
         } catch (err) {
-          onError(err, 'Could not mark this order shipped');
+          onError(err, mode === 'new' ? 'Could not mark this order shipped' : 'Could not save the tracking details');
         } finally {
           setSending(false);
         }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes }
 import { Link, Navigate, useNavigate } from 'react-router';
 import { SHIPPING } from '@shared/pricing';
 import type { CustomerDetails } from '@shared/types';
+import { ADDRESS_LISTS, useAddressAssist } from '../components/AddressAssist';
 import { BookMockup } from '../components/BookMockup';
 import { IconArrowLeft, IconCheck, PaperPlane } from '../components/Doodles';
 import { innerPageCount } from '../editor/factory';
@@ -55,9 +56,15 @@ export default function Checkout() {
     setCustomer({ ...EMPTY, ...user.address, name: user.name, email: user.email, phone: user.phone });
   }, [user]);
 
+  const assist = useAddressAssist(customer, patch => {
+    touched.current = true;
+    setCustomer(c => ({ ...c, ...patch }));
+    setErrors(er => ({ ...er, ...Object.fromEntries(Object.keys(patch).map(k => [k, undefined])) }));
+  });
+
   if (!items.length && !progress) return <Navigate to="/cart" replace />;
 
-  const field = (key: keyof CustomerDetails, label: string, { className = '', ...props }: InputHTMLAttributes<HTMLInputElement> = {}) => (
+  const field = (key: keyof CustomerDetails, label: string, { className = '', ...props }: InputHTMLAttributes<HTMLInputElement> = {}, after?: React.ReactNode) => (
     <div className={`field ${className}`}>
       <label className="field__label" htmlFor={`co-${key}`}>{label}</label>
       <input
@@ -70,6 +77,7 @@ export default function Checkout() {
         onChange={e => { touched.current = true; setCustomer(c => ({ ...c, [key]: e.target.value })); if (errors[key]) setErrors(er => ({ ...er, [key]: undefined })); }}
       />
       {errors[key] && <span className="field__error" id={`co-${key}-error`}>{errors[key]}</span>}
+      {after}
     </div>
   );
 
@@ -153,13 +161,15 @@ export default function Checkout() {
           <fieldset className="checkout__block sketch sketch--flat">
             <legend>Delivery address</legend>
             <div className="form-grid">
-              {field('address1', 'Address', { autoComplete: 'address-line1', className: 'form-grid__full' })}
-              {field('address2', 'Apartment, landmark (optional)', { autoComplete: 'address-line2', className: 'form-grid__full' })}
-              {field('city', 'City', { autoComplete: 'address-level2' })}
-              {field('state', 'State', { autoComplete: 'address-level1' })}
-              {field('postalCode', 'PIN / postal code', { autoComplete: 'postal-code', inputMode: 'numeric' })}
-              {field('country', 'Country', { autoComplete: 'country-name' })}
+              {assist.locate}
+              {field('address1', 'House / flat no., building, street', { autoComplete: 'address-line1', className: 'form-grid__full' })}
+              {field('address2', 'Area, landmark (optional)', { autoComplete: 'address-line2', className: 'form-grid__full', list: ADDRESS_LISTS.address2 })}
+              {field('postalCode', 'PIN / postal code', { autoComplete: 'postal-code', inputMode: 'numeric', maxLength: 12 }, assist.pinNote)}
+              {field('city', 'City', { autoComplete: 'address-level2', list: ADDRESS_LISTS.city })}
+              {field('state', 'State', { autoComplete: 'address-level1', list: ADDRESS_LISTS.state })}
+              {field('country', 'Country', { autoComplete: 'country-name', list: ADDRESS_LISTS.country })}
             </div>
+            {assist.lists}
           </fieldset>
 
           <fieldset className="checkout__block sketch sketch--flat">

@@ -185,7 +185,9 @@ function addColumns(table: string, columns: Record<string, string>) {
   }
 }
 
-addColumns('users', { google_sub: 'TEXT', phone: 'TEXT', address: 'TEXT' });
+addColumns('users', { google_sub: 'TEXT', phone: 'TEXT', address: 'TEXT', email_verified_at: 'TEXT' });
+// Google has already proved these addresses.
+db.exec("UPDATE users SET email_verified_at = created_at WHERE google_sub IS NOT NULL AND email_verified_at IS NULL");
 addColumns('orders', { user_id: 'TEXT' });
 db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users (google_sub) WHERE google_sub IS NOT NULL;
@@ -347,6 +349,7 @@ const printStatusStmt = db.prepare('UPDATE print_files SET status = ?, attempts 
 const printReadyStmt = db.prepare(`UPDATE print_files
   SET status = 'ready', file_name = ?, bytes = ?, sha256 = ?, report = ?, error = NULL, updated_at = ? WHERE id = ?`);
 const printRecoverStmt = db.prepare("UPDATE print_files SET status = 'queued', updated_at = ? WHERE status = 'processing'");
+const printRetryIccStmt = db.prepare("UPDATE print_files SET status = 'queued', attempts = 0, error = NULL, updated_at = ? WHERE status = 'failed' AND (error LIKE '%ICC profile%' OR error LIKE '%did not convert to CMYK%')");
 const printCountByStatusStmt = db.prepare('SELECT status, COUNT(*) AS n FROM print_files GROUP BY status');
 
 export const printFiles = {
@@ -382,6 +385,10 @@ export const printFiles = {
     const out: Record<string, number> = {};
     for (const row of printCountByStatusStmt.all() as { status: string; n: number }[]) out[row.status] = row.n;
     return out;
+  },
+  /** Jobs that failed only because no CMYK profile was set up get another go once one is. */
+  retryMissingProfile(): number {
+    return Number(printRetryIccStmt.run(new Date().toISOString()).changes);
   },
   /** After a crash, anything left mid-flight goes back in the queue. */
   recoverInterrupted(): number {

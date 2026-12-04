@@ -74,6 +74,8 @@ export interface Background {
   patternColor: string;
   /** Cover artwork (front cover of illustrated templates). */
   image?: { preview: string; print: string } | null;
+  /** Fill the page with a softly blurred copy of its main photo, so no paper shows around the frames. */
+  photoBlur?: boolean;
 }
 
 export type PageKind = 'cover' | 'inner' | 'back';

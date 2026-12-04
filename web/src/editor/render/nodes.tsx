@@ -2,7 +2,8 @@ import { memo } from 'react';
 import { Arrow, Circle, Ellipse, Group, Image as KImage, Line, Path, Rect, Shape, Text } from 'react-konva';
 import type Konva from 'konva';
 import { SIZES } from '@shared/pricing';
-import { PAGE_H, PAGE_W, type Background, type DiaryElement, type FrameStyle, type PhotoElement, type ShapeElement, type StickerElement, type TextElement } from '@shared/types';
+import { PAGE_H, PAGE_W, type Background, type DiaryElement, type DiaryPage, type FrameStyle, type PhotoElement, type ShapeElement, type StickerElement, type TextElement } from '@shared/types';
+import { blurredBackground } from '../../lib/blur';
 import { usePhotoImage, useUrlImage } from '../../lib/imageCache';
 import type { PhotoMeta, PhotoVariant } from '../../lib/photos';
 import { coverCrop, frameInner } from '../geometry';
@@ -20,7 +21,30 @@ function seeded(seed: number) {
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
 
-export const BackgroundNode = memo(function BackgroundNode({ bg, variant }: { bg: Background; variant: RenderVariant }) {
+/** The photo a page's blurred background is made from: its largest filled frame. */
+export function blurPhotoOf(page: DiaryPage): string | null {
+  if (!page.background.photoBlur) return null;
+  let best: PhotoElement | null = null;
+  for (const el of page.elements) {
+    if (el.type === 'photo' && el.photoId && (!best || el.width * el.height > best.width * best.height)) best = el;
+  }
+  return best?.photoId ?? null;
+}
+
+/** The blurred photo filling the page. The preview size is plenty: it's blurred, even in print. */
+function BlurredPhoto({ id }: { id: string }) {
+  const img = usePhotoImage(id, 'preview');
+  if (!img) return null;
+  return (
+    <>
+      <KImage image={blurredBackground(img)} width={PAGE_W} height={PAGE_H} />
+      {/* A light veil so the photos in frames stand out from their own blurred copy. */}
+      <Rect width={PAGE_W} height={PAGE_H} fill="#000" opacity={0.14} />
+    </>
+  );
+}
+
+export const BackgroundNode = memo(function BackgroundNode({ bg, variant, blurId }: { bg: Background; variant: RenderVariant; blurId?: string | null }) {
   const src = bg.image ? (variant === 'original' ? bg.image.print : bg.image.preview) : null;
   const fallback = bg.image && variant === 'original' ? bg.image.preview : null;
   const img = useUrlImage(src);
@@ -82,6 +106,7 @@ export const BackgroundNode = memo(function BackgroundNode({ bg, variant }: { bg
         />
       )}
       {art && <KImage image={art} width={PAGE_W} height={PAGE_H} />}
+      {blurId && <BlurredPhoto id={blurId} />}
     </Group>
   );
 });

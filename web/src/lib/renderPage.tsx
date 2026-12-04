@@ -4,7 +4,7 @@ import { Layer, Stage } from 'react-konva';
 import type Konva from 'konva';
 import { SIZES, type SizeKey } from '@shared/pricing';
 import { PAGE_H, PAGE_W, type DiaryPage, type DiaryProject } from '@shared/types';
-import { BackgroundNode, ElementNode, type RenderVariant } from '../editor/render/nodes';
+import { BackgroundNode, blurPhotoOf, ElementNode, type RenderVariant } from '../editor/render/nodes';
 import { loadFonts } from './fonts';
 import { loadPhotoImage, loadUrlImage } from './imageCache';
 
@@ -26,6 +26,9 @@ async function preload(page: DiaryPage, variant: RenderVariant) {
   for (const el of page.elements) {
     if (el.type === 'photo' && el.photoId) jobs.push(loadPhotoImage(el.photoId, variant));
   }
+  // The blurred background is drawn from the preview size, so make sure it's loaded too.
+  const blurId = blurPhotoOf(page);
+  if (blurId) jobs.push(loadPhotoImage(blurId, 'preview'));
   await Promise.all(jobs);
 }
 
@@ -38,7 +41,7 @@ function StaticPage({ page, variant, onReady }: { page: DiaryPage; variant: Rend
   return (
     <Stage ref={ref} width={PAGE_W} height={PAGE_H} listening={false}>
       <Layer listening={false}>
-        <BackgroundNode bg={page.background} variant={variant} />
+        <BackgroundNode bg={page.background} variant={variant} blurId={blurPhotoOf(page)} />
         {page.elements.map(el => <ElementNode key={el.id} el={el} variant={variant} />)}
       </Layer>
     </Stage>

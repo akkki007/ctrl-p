@@ -1,0 +1,6 @@
+.aa-locate { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.aa-locate .btn { gap: 8px; }
+.aa-note { font-size: 0.86rem; font-weight: 600; }
+.aa-note--ok { color: var(--success, #1d7a46); }
+.aa-note--error { color: var(--error); }
+.aa-pin { display: block; margin-top: 4px; }

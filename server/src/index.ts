@@ -7,8 +7,11 @@ import { adminRouter } from './admin/router.ts';
 import { purgeExpiredSessions } from './admin/auth.ts';
 import { customerRouter } from './customers/router.ts';
 import { sessions as customerSessions } from './customers/store.ts';
+import { purgeOldCodes } from './customers/codes.ts';
+import { geoRouter } from './geo.ts';
 import { ordersRouter, ValidationError } from './orders.ts';
 import { startPrintWorker } from './print/queue.ts';
+import { emailDelivers } from './email/index.ts';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
@@ -24,6 +27,7 @@ app.use(express.json({ limit: '1mb' }));
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.use('/api/admin', adminRouter);
 app.use('/api/auth', customerRouter);
+app.use('/api/geo', geoRouter);
 app.use('/api', ordersRouter);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 
@@ -45,7 +49,8 @@ const HOST = process.env.HOST || undefined;
 app.listen(PORT, HOST as string, () => {
   console.log(`theprintmemory API on http://localhost:${PORT}${serveWeb ? ' (serving web/dist)' : ''}`);
   startPrintWorker();
-  const purge = () => { purgeExpiredSessions(); customerSessions.purgeExpired(); };
+  if (!emailDelivers()) console.warn(`[email] SMTP is not set up — sign-up codes and order emails are only written to ${serveWeb ? 'disk' : 'server/data/emails'}. Fill in SMTP_HOST, SMTP_USER and SMTP_PASS.`);
+  const purge = () => { purgeExpiredSessions(); customerSessions.purgeExpired(); purgeOldCodes(); };
   purge();
   setInterval(purge, 60 * 60 * 1000).unref();
 });

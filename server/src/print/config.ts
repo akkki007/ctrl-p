@@ -78,10 +78,10 @@ function fromEnv(): Partial<PrintConfig> {
     cropMarks: bool(e.PRINT_CROP_MARKS),
     jpegQuality: num(e.PRINT_JPEG_QUALITY),
     maxAttempts: num(e.PRINT_MAX_ATTEMPTS),
-    iccProfile: e.PRINT_ICC_PROFILE || undefined,
-    iccProfileName: e.PRINT_ICC_PROFILE_NAME || undefined,
-    pdfxStandard: e.PRINT_PDFX_STANDARD as PdfxStandard | undefined,
-    coverMode: e.PRINT_COVER_MODE as CoverMode | undefined,
+    iccProfile: e.PRINT_ICC_PROFILE?.trim() || undefined,
+    iccProfileName: e.PRINT_ICC_PROFILE_NAME?.trim() || undefined,
+    pdfxStandard: (e.PRINT_PDFX_STANDARD?.trim() || undefined) as PdfxStandard | undefined,
+    coverMode: (e.PRINT_COVER_MODE?.trim() || undefined) as CoverMode | undefined,
   };
   for (const k of Object.keys(out) as (keyof PrintConfig)[]) if (out[k] === undefined) delete out[k];
   return out;

@@ -75,7 +75,7 @@ export interface AdminItem {
 }
 
 export interface OrderDetail {
-  order: OrderRecord & { late: boolean; nextStatus: OrderStatus | null; shippingLabel: string[] };
+  order: OrderRecord & { late: boolean; nextStatus: OrderStatus | null; shippingLabel: string[]; printFilesReady: boolean; trackingUrl: string | null };
   items: AdminItem[];
   notes: OrderNote[];
   events: OrderEvent[];
@@ -108,6 +108,7 @@ export interface Stats {
   printJobs: Record<string, number>;
   activity: OrderEvent[];
   emailTransport: string;
+  setup: { emailDelivers: boolean; iccConfigured: boolean; iccFound: boolean; iccProfileName: string; googleSignIn: boolean };
 }
 
 export interface Session {
@@ -128,6 +129,10 @@ export const adminApi = {
     request<{ order: OrderRecord & { nextStatus: OrderStatus | null } }>(`/orders/${encodeURIComponent(id)}/status`, json('PATCH', { to, note })),
   ship: (id: string, carrier: string, trackingNumber: string) =>
     request<{ order: OrderRecord; email: { to: string; subject: string } | null }>(`/orders/${encodeURIComponent(id)}/shipment`, json('POST', { carrier, trackingNumber })),
+  updateShipment: (id: string, carrier: string, trackingNumber: string, notify: boolean) =>
+    request<{ order: OrderRecord; email: { to: string; subject: string } | null }>(`/orders/${encodeURIComponent(id)}/shipment`, json('PATCH', { carrier, trackingNumber, notify })),
+  codCollected: (id: string) => request<{ order: OrderRecord }>(`/orders/${encodeURIComponent(id)}/payment`, json('POST', { to: 'cod_collected' })),
+  couriers: () => request<{ couriers: { name: string; trackingUrl: string | null }[] }>('/couriers'),
   updateAddress: (id: string, patch: Record<string, string>) =>
     request<{ order: OrderRecord; shippingLabel: string[] }>(`/orders/${encodeURIComponent(id)}/address`, json('PATCH', patch)),
   addNote: (id: string, body: string) => request<{ note: OrderNote }>(`/orders/${encodeURIComponent(id)}/notes`, json('POST', { body })),

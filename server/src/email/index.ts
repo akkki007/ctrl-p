@@ -1,16 +1,16 @@
 // Customer emails.
 //
-// There is no email provider wired up yet (issue #2 lists one as a dependency),
-// so the default transport writes the rendered message to server/data/emails/
-// and logs an `email_sent` event against the order. That means the shipped mail
-// is fully built, addressed and recorded today — ops can read exactly what the
-// customer will get — and switching to a real provider is one `send` function.
+// With SMTP_* set (e.g. Gmail + an app password) mail goes out over SMTP. Without
+// it — local development — each message is written to server/data/emails/ instead,
+// so every email is still fully built, addressed and recorded on the order.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { formatMoney } from '../../../shared/pricing.ts';
 import type { OrderRecord } from '../../../shared/types.ts';
+import { courierTrackingUrl } from '../../../shared/admin.ts';
 import { DATA_DIR } from '../paths.ts';
+import { sendSmtp, smtpFromEnv } from './smtp.ts';
 
 export type EmailTemplate = 'order_received' | 'order_shipped' | 'order_delivered' | 'order_cancelled';
 
@@ -18,6 +18,7 @@ export interface RenderedEmail {
   to: string;
   subject: string;
   text: string;
+  html?: string;
 }
 
 export interface EmailTransport {
@@ -34,16 +35,16 @@ const BUSINESS = {
  * Carrier tracking links. Add yours here or set COURIER_TRACKING_URLS to a JSON
  * object of `{ "carrier": "https://…?awb={awb}" }`.
  */
-function trackingUrl(carrier: string, awb: string): string | null {
-  let table: Record<string, string> = {};
+export function courierOverrides(): Record<string, string> {
   try {
-    table = process.env.COURIER_TRACKING_URLS ? JSON.parse(process.env.COURIER_TRACKING_URLS) : {};
+    return process.env.COURIER_TRACKING_URLS ? JSON.parse(process.env.COURIER_TRACKING_URLS) : {};
   } catch {
     console.warn('[email] COURIER_TRACKING_URLS is not valid JSON — ignoring');
+    return {};
   }
-  const template = table[carrier] ?? table[carrier.toLowerCase()];
-  return template ? template.replace('{awb}', encodeURIComponent(awb)) : null;
 }
+
+const trackingUrl = (carrier: string, awb: string) => courierTrackingUrl(carrier, awb, courierOverrides());
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || 'there';
 
@@ -120,7 +121,20 @@ const fileTransport: EmailTransport = {
   },
 };
 
-let transport: EmailTransport = fileTransport;
+const smtp = smtpFromEnv();
+
+const smtpTransport: EmailTransport | null = smtp && {
+  name: 'smtp',
+  async send(message) {
+    await sendSmtp(smtp, { ...message, replyTo: BUSINESS.supportEmail.includes('@') && !BUSINESS.supportEmail.endsWith('example.com') ? BUSINESS.supportEmail : undefined });
+    console.log(`[email] ${message.subject} → ${message.to} (sent by SMTP)`);
+  },
+};
+
+let transport: EmailTransport = smtpTransport ?? fileTransport;
+
+/** True when customers actually receive mail (not just a file on the server). */
+export const emailDelivers = () => transport.name !== 'file';
 
 /** Swap in a real provider here once one is chosen. */
 export function setEmailTransport(next: EmailTransport) {
@@ -128,6 +142,36 @@ export function setEmailTransport(next: EmailTransport) {
 }
 
 export const emailTransportName = () => transport.name;
+
+const escapeHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+export type CodePurpose = 'signup' | 'login' | 'reset';
+
+/** The one-time code emails used to verify an address and to reset a password. */
+export function renderCodeEmail(to: string, name: string, purpose: CodePurpose, code: string, minutes: number): RenderedEmail {
+  const what = purpose === 'reset' ? 'reset your password' : purpose === 'signup' ? 'finish creating your account' : 'confirm your email and log in';
+  const subject = purpose === 'reset' ? `${code} is your ${BUSINESS.name} password reset code` : `${code} is your ${BUSINESS.name} verification code`;
+  const text = `${name ? `Hi ${firstName(name)},` : 'Hi,'}
+
+Use this code to ${what}:
+
+    ${code}
+
+It expires in ${minutes} minutes. If you didn't ask for it, you can ignore this email — nothing changes until the code is used.
+
+— ${BUSINESS.name}`;
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#141414">
+<p style="font-size:15px">${escapeHtml(name ? `Hi ${firstName(name)},` : 'Hi,')}</p>
+<p style="font-size:15px">Use this code to ${escapeHtml(what)}:</p>
+<p style="font-size:34px;font-weight:700;letter-spacing:10px;margin:22px 0;padding:14px 0;text-align:center;background:#FFF6D6;border:2px solid #141414;border-radius:10px">${code}</p>
+<p style="font-size:13px;color:#555">It expires in ${minutes} minutes. If you didn't ask for it, you can ignore this email — nothing changes until the code is used.</p>
+<p style="font-size:13px;color:#555">— ${escapeHtml(BUSINESS.name)}</p></div>`;
+  return { to, subject, text, html };
+}
+
+export async function sendCodeEmail(to: string, name: string, purpose: CodePurpose, code: string, minutes: number): Promise<void> {
+  await transport.send(renderCodeEmail(to, name, purpose, code, minutes));
+}
 
 export async function sendEmail(template: EmailTemplate, order: OrderRecord): Promise<RenderedEmail> {
   const message = renderEmail(template, order);

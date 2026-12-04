@@ -86,8 +86,22 @@ export default function Overview() {
   const { current, previous } = stats.kpis;
   const attention = stats.queues.filter(q => q.count > 0);
 
+  const setup = stats.setup;
+  const todo = [
+    !setup.emailDelivers && 'Email is not set up, so customers get no sign-up codes, order confirmations or tracking emails. Fill in SMTP_HOST, SMTP_USER, SMTP_PASS and MAIL_FROM.',
+    !setup.iccConfigured && 'No CMYK ICC profile is set, so print PDFs cannot be made. Set PRINT_ICC_PROFILE to the profile your printer gives you.',
+    setup.iccConfigured && !setup.iccFound && 'The CMYK ICC profile in PRINT_ICC_PROFILE was not found on the server. Check the path.',
+    !setup.googleSignIn && 'Google sign-in is off. Set GOOGLE_CLIENT_ID to turn it on.',
+  ].filter((line): line is string => Boolean(line));
+
   return (
     <div className="stack">
+      {todo.length > 0 && (
+        <div className="notice notice--warn">
+          <strong>Finish setting up before taking orders</strong>
+          <ul className="setup-list">{todo.map(line => <li key={line}>{line}</li>)}</ul>
+        </div>
+      )}
       <div className="pagehead">
         <h1>Overview</h1>
         <div className="segmented">
@@ -174,8 +188,8 @@ export default function Overview() {
       </div>
 
       <p className="muted small">
-        Print jobs: {Object.entries(stats.printJobs).map(([k, v]) => `${v} ${k}`).join(' · ') || 'none yet'}. Emails are going to the{' '}
-        <strong>{stats.emailTransport}</strong> transport.
+        Print jobs: {Object.entries(stats.printJobs).map(([k, v]) => `${v} ${k}`).join(' · ') || 'none yet'}. Emails are {setup.emailDelivers ? 'sent by' : 'only saved to disk by'} the{' '}
+        <strong>{stats.emailTransport}</strong> transport. CMYK profile: <strong>{setup.iccFound ? setup.iccProfileName : 'not set up'}</strong>.
       </p>
     </div>
   );

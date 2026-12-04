@@ -53,3 +53,10 @@
   .auth__close { position: fixed; top: 12px; right: 12px; z-index: 5; background: var(--white); }
   .auth__box h2 { font-size: 1.7rem; }
 }
+
+.auth__notice { padding: 10px 12px; border: 2px solid var(--ink); border-radius: 10px; background: var(--yellow-soft); font-size: 0.9rem; font-weight: 600; }
+.auth__code { font-family: var(--font-mono, monospace); font-size: 1.6rem; letter-spacing: 0.5em; text-align: center; }
+.auth__link { justify-self: start; padding: 0; border: 0; background: none; color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.auth__link:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+.auth__link--end { justify-self: end; margin-top: -4px; font-size: 0.88rem; }
+.auth__resend { font-size: 0.88rem; color: var(--ink-soft); text-align: center; }

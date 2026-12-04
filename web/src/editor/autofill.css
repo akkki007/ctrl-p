@@ -20,3 +20,4 @@
   .af { padding: 18px; }
   .af__actions .btn { width: 100%; }
 }
+.af__note { color: var(--ink-soft); font-size: 0.9rem; }

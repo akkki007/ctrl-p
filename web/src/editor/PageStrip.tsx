@@ -5,7 +5,7 @@ import { PAGE_W, type DiaryPage } from '@shared/types';
 import { IconCopy, IconPlus, IconTrash } from '../components/Doodles';
 import { useProjects } from '../store/projects';
 import { innerPageCount } from './factory';
-import { BackgroundNode, ElementNode } from './render/nodes';
+import { BackgroundNode, blurPhotoOf, ElementNode } from './render/nodes';
 
 export const PageThumb = memo(function PageThumb({ page, width }: { page: DiaryPage; width: number }) {
   const s = width / PAGE_W;
@@ -13,7 +13,7 @@ export const PageThumb = memo(function PageThumb({ page, width }: { page: DiaryP
     <Stage width={width} height={Math.round((width * 4) / 3)} listening={false}>
       <Layer listening={false}>
         <Group scaleX={s} scaleY={s}>
-          <BackgroundNode bg={page.background} variant="thumb" />
+          <BackgroundNode bg={page.background} variant="thumb" blurId={blurPhotoOf(page)} />
           {page.elements.map(el => <ElementNode key={el.id} el={el} variant="thumb" placeholders />)}
         </Group>
       </Layer>

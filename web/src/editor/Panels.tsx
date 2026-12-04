@@ -338,6 +338,15 @@ function BackgroundPanel() {
     <>
       {locked && <p className="ed-hint">This cover uses illustrated artwork, so its background is fixed.</p>}
       <fieldset disabled={locked} className="ed-fieldset">
+        {!locked && (
+          <Section title="Photo background">
+            <div className="chip-row">
+              <button type="button" className="chip" aria-pressed={Boolean(page.background.photoBlur)} onClick={() => set({ photoBlur: true })}>Blurred photo</button>
+              <button type="button" className="chip" aria-pressed={!page.background.photoBlur} onClick={() => set({ photoBlur: false })}>Paper</button>
+            </div>
+            <p className="ed-hint">{page.background.photoBlur ? 'The page is filled with a soft blur of its largest photo. With no photo yet, the paper shows.' : 'Frames sit on the paper colour and pattern below.'}</p>
+          </Section>
+        )}
         <Section title="Paper colour">
           <Swatches label="Paper colour" value={page.background.color} colors={colors} onChange={color => set({ color }, 'bg-color')} />
         </Section>

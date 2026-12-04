@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid';
 import { coverUrls, type Template } from '@shared/catalog';
 import { DEFAULT_OPTIONS, PAGE_RULES } from '@shared/pricing';
 import type { Background, DiaryElement, DiaryPage, DiaryProject, PhotoElement, ShapeElement, ShapeKind, StickerElement, TextElement } from '@shared/types';
-import { LAYOUTS, type Layout, type LayoutText } from './layouts';
+import { LAYOUTS, usesBlurredBackground, type Layout, type LayoutText } from './layouts';
 import { getSticker } from './stickers';
 
 export const uid = () => nanoid(10);
@@ -66,10 +66,12 @@ export function applyLayoutToPage(page: DiaryPage, layout: Layout, tpl: Template
   const texts = withTexts && !hasTexts
     ? (layout.texts ?? []).map(t => makeText({ x: t.x, y: t.y, width: t.w, text: t.text, align: t.align ?? 'left', rotation: t.rotation ?? 0, ...textRole(t.role, tpl) }))
     : [];
-  return { ...page, elements: [...slots, ...others, ...texts] };
+  // Frames sit on a blurred copy of the page's photo; a full-page photo needs no background.
+  const background = page.background.image ? page.background : { ...page.background, photoBlur: usesBlurredBackground(layout) };
+  return { ...page, background, elements: [...slots, ...others, ...texts] };
 }
 
-const STARTER_SEQUENCE = ['polaroid', 'duo-stack', 'trio-hero', 'journal', 'quad', 'scatter', 'duo-overlap', 'mosaic', 'film', 'circles', 'trio-column', 'stamps', 'postcard', 'arches', 'six', 'duo-side', 'single'];
+const STARTER_SEQUENCE = ['hero-duo', 'single', 'strips', 'polaroids', 'duo-tall', 'single'];
 
 const luminance = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map(i => {

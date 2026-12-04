@@ -133,5 +133,12 @@ async function runJob(job: PrintFileRecord) {
 export function startPrintWorker() {
   const recovered = printFiles.recoverInterrupted();
   if (recovered) console.log(`[print] requeued ${recovered} job(s) interrupted by a restart`);
+  const cfg = printConfig();
+  if (!cfg.iccProfile || !existsSync(cfg.iccProfile)) {
+    console.warn(`[print] no CMYK ICC profile ${cfg.iccProfile ? `at ${cfg.iccProfile}` : 'configured'} — print PDFs will fail until PRINT_ICC_PROFILE points at your printer's profile`);
+  } else {
+    const retried = printFiles.retryMissingProfile();
+    if (retried) console.log(`[print] the ICC profile is set up now — retrying ${retried} job(s) that failed without it`);
+  }
   kick();
 }

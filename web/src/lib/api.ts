@@ -1,6 +1,9 @@
 import type { Address, Customer, CustomerOrder } from '@shared/account';
 import type { CreateOrderPayload, OrderRecord } from '@shared/types';
 
+export interface AddressGuess { address1: string; address2: string; city: string; state: string; postalCode: string; country: string }
+export interface PincodeInfo { postalCode: string; city: string; state: string; country: string; areas: string[] }
+
 export class ApiError extends Error {
   status: number;
   fields?: Record<string, string>;
@@ -23,16 +26,27 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+/** Sign-up, and log-in to an unconfirmed account, answer with this until the emailed code is entered. */
+export interface VerifyStep { email: string; purpose: 'signup' | 'login' | 'reset'; minutes: number }
+export type AuthResult = { user: Customer } | { verify: VerifyStep };
+
 export type PublicOrder = Omit<OrderRecord, 'customer'> & { customer: { name: string; email: string; city: string; state: string; country: string } };
 
 export const api = {
   me: () => request<{ user: Customer | null }>('/api/auth/me'),
   signup: (body: { name: string; email: string; password: string }) =>
-    request<{ user: Customer }>('/api/auth/signup', { method: 'POST', body: JSON.stringify(body) }),
+    request<AuthResult>('/api/auth/signup', { method: 'POST', body: JSON.stringify(body) }),
   login: (body: { email: string; password: string }) =>
-    request<{ user: Customer }>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+    request<AuthResult>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  verify: (body: { email: string; purpose: 'signup' | 'login'; code: string }) =>
+    request<{ user: Customer }>('/api/auth/verify', { method: 'POST', body: JSON.stringify(body) }),
+  resendCode: (body: { email: string; purpose: VerifyStep['purpose'] }) =>
+    request<{ verify: VerifyStep }>('/api/auth/resend', { method: 'POST', body: JSON.stringify(body) }),
+  forgotPassword: (email: string) => request<{ verify: VerifyStep }>('/api/auth/password/forgot', { method: 'POST', body: JSON.stringify({ email }) }),
+  resetPassword: (body: { email: string; code: string; password: string }) =>
+    request<{ user: Customer }>('/api/auth/password/reset', { method: 'POST', body: JSON.stringify(body) }),
   logout: () => request<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
-  authConfig: () => request<{ googleClientId: string | null }>('/api/auth/config'),
+  authConfig: () => request<{ googleClientId: string | null; supportEmail: string | null }>('/api/auth/config'),
   googleLogin: (credential: string) => request<{ user: Customer }>('/api/auth/google', { method: 'POST', body: JSON.stringify({ credential }) }),
   myOrders: () => request<{ orders: CustomerOrder[] }>('/api/auth/orders'),
   saveProfile: (body: { name: string; phone: string; address: Address }) =>
@@ -42,6 +56,8 @@ export const api = {
   createOrder: (payload: CreateOrderPayload) =>
     request<{ order: PublicOrder; uploads: { index: number; expectedFiles: number; url: string }[] }>('/api/orders', { method: 'POST', body: JSON.stringify(payload) }),
   getOrder: (id: string) => request<{ order: PublicOrder }>(`/api/orders/${encodeURIComponent(id)}`),
+  reverseGeocode: (lat: number, lng: number) => request<{ address: AddressGuess }>(`/api/geo/reverse?lat=${lat}&lng=${lng}`),
+  pincode: (pin: string) => request<PincodeInfo>(`/api/geo/pincode/${encodeURIComponent(pin)}`),
 
   /** Multipart upload with progress (fetch has no upload progress). */
   uploadPages(url: string, pages: Blob[], projectJson: string, onProgress?: (fraction: number) => void) {

@@ -72,8 +72,8 @@ export function AutofillDialog({ initialMode, onClose, onDone }: { initialMode?:
       {(customised || initialMode === 'fill') && (
         <fieldset className="af__group">
           <legend>Your pages</legend>
-          <Choice name="af-mode" checked={mode === 'fill'} onSelect={() => setMode('fill')} title="Keep my pages">Only fill empty frames with unused photos.</Choice>
-          <Choice name="af-mode" checked={mode === 'rebuild'} onSelect={() => setMode('rebuild')} title="Rearrange everything">Replaces photos, text and stickers after the first page. The covers and first page keep their designs, but empty photo frames there may be resized to fit.</Choice>
+          <Choice name="af-mode" checked={mode === 'fill'} onSelect={() => setMode('fill')} title="Keep my pages">Only fill empty frames on pages 2 to the end with unused photos.</Choice>
+          <Choice name="af-mode" checked={mode === 'rebuild'} onSelect={() => setMode('rebuild')} title="Rearrange everything">Lays out pages 2 to the end again, replacing their photos, text and stickers. The cover, page 1 and the back cover stay exactly as they are.</Choice>
         </fieldset>
       )}
 
@@ -98,8 +98,12 @@ export function AutofillDialog({ initialMode, onClose, onDone }: { initialMode?:
           <p>{fill.placed ? <><strong>{count(fill.placed, 'photo')}</strong> will go into empty frames.</> : 'There are no unused photos or empty frames to fill.'}</p>
         ) : (
           <>
-            <p><strong>{count(plan.placed, 'photo')}</strong> across <strong>{pageTotal} pages</strong> · {costLabel(pageTotal)}</p>
-            {plan.writingPages > 0 && <p>{count(plan.writingPages, 'page')} will have space for handwriting. Add {count(plan.writingPages, 'more photo')} to put one on every page.</p>}
+            <p><strong>{count(plan.placed, 'photo')}</strong> across pages 2–{pageTotal} · {costLabel(pageTotal)}</p>
+            <p className="af__note">Full-page photos, plus Hero + 2, Three strips, Polaroid trio and Duo tall pages over a soft blur of your photo.</p>
+            {plan.emptyPages === 0 && plan.placed < (pageTotal - 1) * 2 && (
+              <p className="af__note">With {count(plan.placed, 'photo')} for {pageTotal - 1} pages, most pages will be full-page photos. Add about {count((pageTotal - 1) * 2 - plan.placed, 'more photo')} for more collage pages.</p>
+            )}
+            {plan.emptyPages > 0 && <p className="af__warn"><IconWarning width={18} /> <span>{count(plan.emptyPages, 'page')} will have an empty photo frame. Add {count(plan.emptyPages, 'more photo')} to fill every page.</span></p>}
             {plan.leftOver > 0 && <p className="af__warn"><IconWarning width={18} /> <span>{count(plan.leftOver, 'photo')} won’t fit. They’ll stay in your photo list.</span></p>}
           </>
         )}

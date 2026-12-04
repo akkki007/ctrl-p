@@ -290,7 +290,7 @@ export const useProjects = create<ProjectState>()(
           const inner = innerPageCount(project);
           const n = Math.min(count, PAGE_RULES.max - inner);
           if (n <= 0) return;
-          const created = Array.from({ length: n }, (_, i) => newInnerPage(tpl, i % 2 ? 'duo-stack' : 'single'));
+          const created = Array.from({ length: n }, (_, i) => newInnerPage(tpl, i % 2 ? 'duo-tall' : 'single'));
           getState().edit(d => {
             let at = d.pages.findIndex(p => p.id === afterPageId);
             const backIndex = d.pages.findIndex(p => p.kind === 'back');

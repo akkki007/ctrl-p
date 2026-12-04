@@ -1091,3 +1091,6 @@
 .admin .timeline {
   padding-block: 0;
 }
+
+.admin .setup-list { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.admin label.check { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; margin-top: 4px; }

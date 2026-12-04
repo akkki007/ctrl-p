@@ -2,9 +2,11 @@ import { useEffect, useState, type FormEvent, type InputHTMLAttributes } from 'r
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { coverUrls, getTemplate } from '@shared/catalog';
 import { PASSWORD_MAX, PASSWORD_MIN, type Address, type Customer, type CustomerOrder } from '@shared/account';
+import { courierTrackingUrl } from '@shared/admin';
 import { formatMoney, SHIPPING } from '@shared/pricing';
 import type { OrderStatus } from '@shared/types';
 import { IconBook, IconCheck, IconLock, IconTruck } from '../components/Doodles';
+import { ADDRESS_LISTS, useAddressAssist } from '../components/AddressAssist';
 import { Button, LinkButton } from '../components/Kit';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../store/auth';
@@ -13,7 +15,14 @@ import { optionSummary } from './Cart';
 import './commerce.css';
 import './Account.css';
 
-const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL as string | undefined;
+const BUILT_SUPPORT_EMAIL = (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined) || null;
+
+/** The support address, from the server's settings (so it needs no rebuild), or the build. */
+function useSupportEmail() {
+  const [email, setEmail] = useState<string | null>(BUILT_SUPPORT_EMAIL);
+  useEffect(() => { api.authConfig().then(c => c.supportEmail && setEmail(c.supportEmail), () => undefined); }, []);
+  return email;
+}
 
 const TABS = [
   { key: 'orders', label: 'My orders', icon: IconTruck },
@@ -41,7 +50,7 @@ const STATUS: Record<OrderStatus, { label: string; stage: number | null; tone: s
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
-function OrderCard({ order }: { order: CustomerOrder }) {
+function OrderCard({ order, supportEmail }: { order: CustomerOrder; supportEmail: string | null }) {
   const status = STATUS[order.status];
   const d = order.delivery;
   return (
@@ -81,7 +90,14 @@ function OrderCard({ order }: { order: CustomerOrder }) {
           </ol>
         )}
         {order.status === 'awaiting_files' && <p>Your pages didn’t finish uploading, so this order won’t be printed. Please place it again.</p>}
-        {order.trackingNumber && <p className="acct-order__tracking">{order.carrier} · tracking number <strong>{order.trackingNumber}</strong></p>}
+        {order.trackingNumber && (
+          <p className="acct-order__tracking">
+            {order.carrier} · tracking number <strong>{order.trackingNumber}</strong>
+            {order.carrier && courierTrackingUrl(order.carrier, order.trackingNumber) && (
+              <> · <a className="text-link" href={courierTrackingUrl(order.carrier, order.trackingNumber)!} target="_blank" rel="noreferrer">Track your parcel ↗</a></>
+            )}
+          </p>
+        )}
         <div className="acct-order__cols">
           <div>
             <h3>Delivering to</h3>
@@ -97,7 +113,7 @@ function OrderCard({ order }: { order: CustomerOrder }) {
             </p>
           </div>
         </div>
-        {SUPPORT_EMAIL && <a className="text-link" href={`mailto:${SUPPORT_EMAIL}?subject=Order ${order.id}`}>Get help with this order</a>}
+        {supportEmail && <a className="text-link" href={`mailto:${supportEmail}?subject=Order ${order.id}`}>Get help with this order</a>}
       </details>
     </li>
   );
@@ -106,6 +122,7 @@ function OrderCard({ order }: { order: CustomerOrder }) {
 function Orders() {
   const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
   const [error, setError] = useState('');
+  const supportEmail = useSupportEmail();
 
   useEffect(() => { api.myOrders().then(r => setOrders(r.orders), e => setError(e.message)); }, []);
 
@@ -120,7 +137,7 @@ function Orders() {
       </div>
     );
   }
-  return <ul className="acct-orders">{orders.map(o => <OrderCard key={o.id} order={o} />)}</ul>;
+  return <ul className="acct-orders">{orders.map(o => <OrderCard key={o.id} order={o} supportEmail={supportEmail} />)}</ul>;
 }
 
 /** Shared submit handling for the two account forms. */
@@ -163,8 +180,9 @@ function Profile({ user }: { user: Customer }) {
   const [address, setAddress] = useState<Address>(user.address ?? NO_ADDRESS);
   const { errors, busy, submit } = useAccountForm(() => api.saveProfile({ name, phone, address }), 'Your details are saved');
 
-  const line = (key: keyof Address, label: string, autoComplete: string, className?: string) => (
-    <Field id={key} label={label} className={className} autoComplete={autoComplete} error={errors[key]}
+  const assist = useAddressAssist(address, patch => setAddress(a => ({ ...a, ...patch })));
+  const line = (key: keyof Address, label: string, autoComplete: string, className?: string, extra: { list?: string; inputMode?: 'numeric' } = {}) => (
+    <Field id={key} label={label} className={className} autoComplete={autoComplete} error={errors[key]} {...extra}
       value={address[key] ?? ''} onChange={e => setAddress(a => ({ ...a, [key]: e.target.value }))} />
   );
 
@@ -179,13 +197,18 @@ function Profile({ user }: { user: Customer }) {
       <h2>Delivery address</h2>
       <p>We fill this in for you at checkout.</p>
       <div className="form-grid">
-        {line('address1', 'Address', 'address-line1', 'form-grid__full')}
-        {line('address2', 'Apartment, landmark (optional)', 'address-line2', 'form-grid__full')}
-        {line('city', 'City', 'address-level2')}
-        {line('state', 'State', 'address-level1')}
-        {line('postalCode', 'PIN / postal code', 'postal-code')}
-        {line('country', 'Country', 'country-name')}
+        {assist.locate}
+        {line('address1', 'House / flat no., building, street', 'address-line1', 'form-grid__full')}
+        {line('address2', 'Area, landmark (optional)', 'address-line2', 'form-grid__full', { list: ADDRESS_LISTS.address2 })}
+        <div>
+          {line('postalCode', 'PIN / postal code', 'postal-code', undefined, { inputMode: 'numeric' })}
+          {assist.pinNote}
+        </div>
+        {line('city', 'City', 'address-level2', undefined, { list: ADDRESS_LISTS.city })}
+        {line('state', 'State', 'address-level1', undefined, { list: ADDRESS_LISTS.state })}
+        {line('country', 'Country', 'country-name', undefined, { list: ADDRESS_LISTS.country })}
       </div>
+      {assist.lists}
       <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save details'}</Button>
     </form>
   );

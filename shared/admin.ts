@@ -140,6 +140,8 @@ export interface TransitionContext {
   carrier?: string | null;
   trackingNumber?: string | null;
   reason?: string | null;
+  /** False while any diary's CMYK print PDF is missing, queued or failed. */
+  printFilesReady?: boolean;
 }
 
 export interface TransitionResult {
@@ -196,6 +198,10 @@ export function checkTransition(from: OrderStatus, to: OrderStatus, ctx: Transit
   if (to === 'ready_to_print' && !isPaidOrConfirmedCod(ctx.paymentStatus)) {
     return { ok: false, reason: 'Payment is not settled — an online order must be paid, or COD confirmed, before printing' };
   }
+  // …or before there is a checked CMYK file to print from.
+  if (to === 'ready_to_print' && ctx.printFilesReady === false) {
+    return { ok: false, reason: 'The CMYK print PDFs are not ready yet — wait for them to finish, or fix a failed one and regenerate it' };
+  }
 
   if (to === 'shipped') {
     if (!can(ctx.role, 'orders.ship')) return { ok: false, reason: 'Your role cannot mark orders shipped' };
@@ -203,6 +209,31 @@ export function checkTransition(from: OrderStatus, to: OrderStatus, ctx: Transit
   }
 
   return { ok: true };
+}
+
+/**
+ * Couriers offered when marking an order shipped. `{awb}` is replaced by the
+ * tracking number. A null link means the carrier has no tracking page that takes
+ * the number in the address; the email then gives the number on its own.
+ * COURIER_TRACKING_URLS on the server can add carriers or override these links.
+ */
+export const COURIERS: { name: string; trackingUrl: string | null }[] = [
+  { name: 'Delhivery', trackingUrl: 'https://www.delhivery.com/track/package/{awb}' },
+  { name: 'Blue Dart', trackingUrl: 'https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo={awb}' },
+  { name: 'Ekart', trackingUrl: 'https://ekartlogistics.com/shipmenttrack/{awb}' },
+  { name: 'Shiprocket', trackingUrl: 'https://shiprocket.co/tracking/{awb}' },
+  { name: 'DTDC', trackingUrl: null },
+  { name: 'India Post (Speed Post)', trackingUrl: null },
+  { name: 'Xpressbees', trackingUrl: null },
+  { name: 'Shadowfax', trackingUrl: null },
+];
+
+/** The tracking page for a shipment, if the carrier has one that takes the number. */
+export function courierTrackingUrl(carrier: string, awb: string, overrides: Record<string, string> = {}): string | null {
+  const key = carrier.trim().toLowerCase();
+  const override = Object.entries(overrides).find(([name]) => name.trim().toLowerCase() === key)?.[1];
+  const template = override ?? COURIERS.find(c => c.name.toLowerCase() === key)?.trackingUrl ?? null;
+  return template ? template.replace('{awb}', encodeURIComponent(awb.trim())) : null;
 }
 
 /** The primary action offered on the order detail header. */

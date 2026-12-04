@@ -5,7 +5,7 @@ import { PAGE_H, PAGE_W, type DiaryElement, type TextElement } from '@shared/typ
 import { useCurrentPage, useProjects } from '../store/projects';
 import { toast } from '../store/toast';
 import { makePhoto } from './factory';
-import { BackgroundNode, ElementNode } from './render/nodes';
+import { BackgroundNode, blurPhotoOf, ElementNode } from './render/nodes';
 import { useEditorUi } from './uiStore';
 
 const PAD = 56;
@@ -203,7 +203,7 @@ export default function EditorCanvas() {
           <Group x={offX} y={offY} scaleX={scale} scaleY={scale}>
             <Rect x={14 / scale} y={14 / scale} width={PAGE_W} height={PAGE_H} fill="#A3A396" listening={false} />
             <Group ref={pageRef} clipX={0} clipY={0} clipWidth={PAGE_W} clipHeight={PAGE_H}>
-              <BackgroundNode bg={page.background} variant="preview" />
+              <BackgroundNode bg={page.background} variant="preview" blurId={blurPhotoOf(page)} />
               {page.elements.map((el: DiaryElement) => (
                 <ElementNode key={el.id} el={el} variant="preview" interactive hidden={el.id === editingTextId} meta={el.type === 'photo' && el.photoId ? photos[el.photoId] : undefined} handlers={handlers} />
               ))}

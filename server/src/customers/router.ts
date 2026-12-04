@@ -8,6 +8,8 @@ import { Router, type Request, type Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { PASSWORD_MAX, PASSWORD_MIN, type Address } from '../../../shared/account.ts';
 import { csrfGuard, hashPassword, ipRateLimit, readCookie, verifyPassword } from '../admin/auth.ts';
+import { sendCodeEmail, type CodePurpose } from '../email/index.ts';
+import { CODE_MINUTES, checkCode, issueCode, pendingPayload } from './codes.ts';
 import { verifyGoogleToken } from './google.ts';
 import { customerOrders, sessions, users } from './store.ts';
 
@@ -18,6 +20,26 @@ const LOCKOUT_MS = 15 * 60 * 1000;
 const WRONG = 'Email or password is incorrect';
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** A pending sign-up waits here until its email code is entered. */
+type SignupPayload = { name: string; hash: string };
+
+/**
+ * Sends a code and tells the browser to ask for it. The reply never says more
+ * than "check your email", so it can't be used to find out who has an account.
+ */
+async function sendCode(res: Response, email: string, name: string, purpose: CodePurpose, payload: unknown = null) {
+  const issued = issueCode(email, purpose, payload);
+  if (!issued.ok) return void res.status(issued.status).json({ error: issued.error });
+  try {
+    await sendCodeEmail(email, name, purpose, issued.code, CODE_MINUTES);
+  } catch (err) {
+    console.error(`[auth] could not send the ${purpose} code to ${email}: ${err instanceof Error ? err.message : err}`);
+    return void res.status(502).json({ error: 'We couldn’t send the email just now — please try again in a minute' });
+  }
+  res.status(202).json({ verify: { email, purpose, minutes: CODE_MINUTES } });
+}
 
 function cookie(value: string, maxAgeMs: number) {
   const secure = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
@@ -64,20 +86,94 @@ customerRouter.post('/signup', ipRateLimit(20), async (req, res) => {
 
   const fields: Record<string, string> = {};
   if (!name) fields.name = 'Enter your name';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fields.email = 'Enter a valid email';
+  if (!EMAIL.test(email)) fields.email = 'Enter a valid email';
   if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) fields.password = `Use at least ${PASSWORD_MIN} characters`;
   if (Object.keys(fields).length) return res.status(422).json({ error: 'Please check the highlighted fields', fields });
-
-  const hash = await hashPassword(password);
-  // Checked after hashing, with no await before the insert, so two sign-ups cannot both pass.
   if (users.rawByEmail(email)) return res.status(409).json({ error: 'An account with this email already exists — log in instead' });
-  const user = users.create(name, email, hash);
-  startSession(req, res, user.id);
-  res.status(201).json({ user });
+
+  // The account is only created once the emailed code comes back (POST /verify).
+  await sendCode(res, email, name, 'signup', { name, hash: await hashPassword(password) } satisfies SignupPayload);
+});
+
+/** Second step of sign-up, and of logging in to an account whose email was never confirmed. */
+customerRouter.post('/verify', ipRateLimit(40), (req, res) => {
+  const email = str(req.body?.email, 160).toLowerCase();
+  const purpose = req.body?.purpose === 'login' ? 'login' : req.body?.purpose === 'signup' ? 'signup' : null;
+  const code = str(req.body?.code, 12);
+  if (!email || !purpose || !code) return res.status(400).json({ error: 'Enter the 6-digit code from your email' });
+
+  const checked = checkCode<SignupPayload>(email, purpose, code);
+  if (!checked.ok) return res.status(checked.status).json({ error: checked.error, fields: { code: checked.error } });
+
+  if (purpose === 'signup') {
+    const pending = checked.payload;
+    if (!pending) return res.status(400).json({ error: 'Please sign up again' });
+    // No await between this check and the insert, so two verifications cannot both create the account.
+    if (users.rawByEmail(email)) return res.status(409).json({ error: 'An account with this email already exists — log in instead' });
+    const user = users.create(pending.name, email, pending.hash);
+    startSession(req, res, user.id);
+    return res.status(201).json({ user });
+  }
+
+  const row = users.rawByEmail(email);
+  if (!row) return res.status(400).json({ error: 'Please log in again' });
+  users.markVerified(row.id);
+  users.clearFailures(row.id);
+  startSession(req, res, row.id);
+  res.json({ user: users.get(row.id) });
+});
+
+/** Sends a new code for a sign-up or log-in that is waiting for one. */
+customerRouter.post('/resend', ipRateLimit(20), async (req, res) => {
+  const email = str(req.body?.email, 160).toLowerCase();
+  const purpose: CodePurpose | null = req.body?.purpose === 'login' ? 'login' : req.body?.purpose === 'signup' ? 'signup' : req.body?.purpose === 'reset' ? 'reset' : null;
+  if (!EMAIL.test(email) || !purpose) return res.status(400).json({ error: 'Start again from the beginning' });
+
+  if (purpose === 'reset') {
+    const row = users.rawByEmail(email);
+    // Same reply whether or not the account exists.
+    if (!row) return res.status(202).json({ verify: { email, purpose, minutes: CODE_MINUTES } });
+    return sendCode(res, email, row.name, 'reset');
+  }
+  const payload = pendingPayload<SignupPayload>(email, purpose);
+  if (payload === undefined) return res.status(400).json({ error: 'That request has expired — please start again' });
+  if (purpose === 'signup' && users.rawByEmail(email)) return res.status(409).json({ error: 'An account with this email already exists — log in instead' });
+  await sendCode(res, email, payload?.name ?? users.rawByEmail(email)?.name ?? '', purpose, payload);
+});
+
+/** Forgotten password, step 1: email a reset code. */
+customerRouter.post('/password/forgot', ipRateLimit(10), async (req, res) => {
+  const email = str(req.body?.email, 160).toLowerCase();
+  if (!EMAIL.test(email)) return res.status(422).json({ error: 'Please check the highlighted fields', fields: { email: 'Enter a valid email' } });
+  const row = users.rawByEmail(email);
+  // Same reply whether or not the account exists.
+  if (!row) return res.status(202).json({ verify: { email, purpose: 'reset', minutes: CODE_MINUTES } });
+  await sendCode(res, email, row.name, 'reset');
+});
+
+/** Forgotten password, step 2: the code plus a new password. Signs in and logs out every other device. */
+customerRouter.post('/password/reset', ipRateLimit(20), async (req, res) => {
+  const email = str(req.body?.email, 160).toLowerCase();
+  const code = str(req.body?.code, 12);
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
+    return res.status(422).json({ error: 'Please check the highlighted fields', fields: { password: `Use at least ${PASSWORD_MIN} characters` } });
+  }
+  const checked = checkCode(email, 'reset', code);
+  if (!checked.ok) return res.status(checked.status).json({ error: checked.error, fields: { code: checked.error } });
+  const row = users.rawByEmail(email);
+  if (!row) return res.status(400).json({ error: 'That code has expired — ask for a new one' });
+  const hash = await hashPassword(password);
+  users.setPassword(row.id, hash);
+  // The code just proved they own this inbox.
+  users.markVerified(row.id);
+  sessions.destroyAll(row.id);
+  startSession(req, res, row.id);
+  res.json({ user: users.get(row.id) });
 });
 
 /** What the browser needs to draw the popup. A client ID is public by design. */
-customerRouter.get('/config', (_req, res) => res.json({ googleClientId: googleClientId() }));
+customerRouter.get('/config', (_req, res) => res.json({ googleClientId: googleClientId(), supportEmail: process.env.SUPPORT_EMAIL?.trim() || null }));
 
 customerRouter.post('/google', ipRateLimit(30), async (req, res) => {
   const clientId = googleClientId();
@@ -116,6 +212,8 @@ customerRouter.post('/login', ipRateLimit(20), async (req, res) => {
     return res.status(401).json({ error: WRONG });
   }
   users.clearFailures(row.id);
+  // Accounts made before email codes existed confirm their address once, here.
+  if (!users.isVerified(row)) return sendCode(res, email, row.name, 'login');
   startSession(req, res, row.id);
   res.json({ user: users.get(row.id) });
 });
